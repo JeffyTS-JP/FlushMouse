@@ -76,13 +76,19 @@ CWindow::CWindow()
 
 CWindow::~CWindow()
 {
+	if (_hWnd) {
+		HWND hWnd = _hWnd;
+		_hWnd = NULL;
+		SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
+		DestroyWindow(hWnd);
+	}
+
 	if (_lpWndClassEx)	delete _lpWndClassEx;
 	_lpWndClassEx = NULL;
 	if (_lpWndClass)	delete _lpWndClass;
 	_lpWndClass = NULL;
 
 	_hInstance = NULL;
-	_hWnd = NULL;
 }
 
 //
@@ -163,20 +169,30 @@ BOOL	CWindow::bCreateWindowEx(_In_ DWORD dwExStyle, _In_opt_ LPCTSTR lpWindowNam
 //
 LRESULT CALLBACK CWindow::_WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
-	CWindow* pThis = reinterpret_cast<CWindow*>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
-	
-	if (!pThis && message == WM_CREATE) {
+	CWindow* This = reinterpret_cast<CWindow*>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
+
+	if (message == WM_NCDESTROY) {
+		SetWindowLongPtr(hWnd, GWLP_USERDATA, 0);
+		if (This && This->_hWnd == hWnd) {
+			This->_hWnd = NULL;
+		}
+		return DefWindowProc(hWnd, message, wParam, lParam);
+	}
+
+	if (!This && message == WM_CREATE) {
 		LPCREATESTRUCT lpCreate = reinterpret_cast<LPCREATESTRUCT>(lParam);
-		pThis = reinterpret_cast<CWindow*>(lpCreate->lpCreateParams);
-		if (pThis) {
-			pThis->vSetWindowLongPtr(hWnd);
+		if (lpCreate) {
+			This = reinterpret_cast<CWindow*>(lpCreate->lpCreateParams);
+			if (This) {
+				This->vSetWindowLongPtr(hWnd);
+			}
 		}
 	}
-	
-	if (pThis && pThis->_hWnd == hWnd) {
-		return pThis->WndProc(hWnd, message, wParam, lParam);
+
+	if (This && This->_hWnd == hWnd) {
+		return This->WndProc(hWnd, message, wParam, lParam);
 	}
-	
+
 	return DefWindowProc(hWnd, message, wParam, lParam);
 }
 
@@ -248,6 +264,16 @@ BOOL	CWindow::bSetWindowText(_In_opt_ LPCTSTR szTitle) const
 BOOL	CWindow::bSetWindowPos(_In_opt_ HWND hWndInsertAfter, _In_ int X, _In_ int Y, _In_ int cx, _In_ int cy, _In_ UINT uFlags) const
 {
 	return _hWnd ? SetWindowPos(_hWnd, hWndInsertAfter, X, Y, cx, cy, uFlags) : FALSE;
+}
+
+//
+// bGetWindowRect()
+//
+BOOL	CWindow::bGetWindowRect(_Out_ LPRECT lpRect) const
+{
+	if (!lpRect)	return FALSE;
+	*lpRect = { 0, 0, 0, 0 };
+	return _hWnd ? GetWindowRect(_hWnd, lpRect) : FALSE;
 }
 
 //
@@ -495,7 +521,6 @@ static inline void	vCleanupOldCacheExEntries()
 {
 	if (!lpszCacheExMap || lpszCacheExMap->size() <= MAX_CACHE_SIZE)	return;
 
-	// LRU方式：最もアクセスされていないエントリを削除
 	size_t removeCount = lpszCacheExMap->size() - MAX_CACHE_SIZE + 10;
 	std::vector<std::pair<CACHEKEY, ULONGLONG>> entries;
 	entries.reserve(lpszCacheExMap->size());

@@ -17,9 +17,12 @@
 #include "Profile.h"
 #include "Cursor.h"
 #include "FlushMouseLIB.h"
+#include "FlushMouseSub.h"
 #include "Resource.h"
 #include "CommonDef.h"
 #include "CursorSub.h"
+#include "Eventlog.h"
+#include "..\FlushMouseDLL\EventlogData.h"
 #include "..\FlushMouseCursor\Resource.h"
 #include "..\MiscLIB\CThread.h"
 
@@ -41,6 +44,9 @@ constexpr DWORD DRAWIMEMODECARETTHREADID = 3;
 
 constexpr DWORD DRAWIMEMODEMOUSETHREADID = 4;
 #define	DRAWIMEMODEMOUSETHREADNAME	_T("DrawIMEModeMouseThread")
+
+#define SET_THREAD_SENTINEL(bSentinel, bValue) ((BOOL)InterlockedExchange(reinterpret_cast<volatile LONG*>(&(bSentinel)), static_cast<LONG>(bValue)) != 0)
+#define CHECK_THREAD_SENTINEL(bSentinel) ((BOOL)InterlockedCompareExchange(reinterpret_cast<volatile LONG*>(&(bSentinel)), 0, 0) != 0)
 
 //
 // Struct Define
@@ -119,7 +125,7 @@ static const FLUSHMOUSECURSOR	stFlushMouseCursor[sizeof(FLUSHMOUSECURSOR)] {
 // class CCursor
 //
 CCursor::CCursor()
-	: stIMECursorData(), m_hMainWnd(NULL), hCursorData(NULL), iCursorDataLoadCount(0),
+	: stIMECursorData(), hCursorData(NULL), iCursorDataLoadCount(0),
 	IMECursorChangeThread(NULL), DrawIMEModeThread(NULL), DrawIMEModeCaretThread(NULL), DrawIMEModeMouseByWndThread(NULL),
 	uuMouseWindowTick(GetTickCount64()), CursorSub(NULL), hThreadCursorResource(NULL)
 {
@@ -163,6 +169,8 @@ CCursor::CCursor()
 
 CCursor::~CCursor()
 {
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEDrawIMEModeThreadSentinel, FALSE);
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
 	if (DrawIMEModeThread != NULL) {
 		DrawIMEModeThread->bSetSentinel(FALSE);
 		delete	DrawIMEModeThread;
@@ -173,6 +181,8 @@ CCursor::~CCursor()
 		delete	DrawIMEModeCaretThread;
 		DrawIMEModeCaretThread = NULL;
 	}
+	vUnRegisterDrawIMEModeMouseByWndThread();
+	vUnRegisterIMECursorChangeThread();
 	if (stIMECursorData.CursorWindow != NULL) {
 		delete	stIMECursorData.CursorWindow;
 		stIMECursorData.CursorWindow = NULL;
@@ -181,12 +191,6 @@ CCursor::~CCursor()
 		delete	stIMECursorData.CaretWindow;
 		stIMECursorData.CaretWindow = NULL;
 	}
-	if (stIMECursorData.MouseWindow != NULL) {
-		delete	stIMECursorData.MouseWindow;
-		stIMECursorData.MouseWindow = NULL;
-	}
-	vUnRegisterDrawIMEModeMouseByWndThread();
-	vUnRegisterIMECursorChangeThread();
 	if (stIMECursorData.lpstNearDrawMouseCursor != NULL) {
 		delete []	stIMECursorData.lpstNearDrawMouseCursor;
 		stIMECursorData.lpstNearDrawMouseCursor = NULL;
@@ -212,7 +216,7 @@ BOOL			CCursor::bInitialize(HWND hWnd)
 {
 #define MessageBoxTYPE (MB_ICONSTOP | MB_OK | MB_TOPMOST)
 	if (!hWnd)	return FALSE;
-	m_hMainWnd = hWnd;
+	stIMECursorData.hMainWnd = hWnd;
 	CursorSub = new CCursorSub();
 	if (!CursorSub)	return FALSE;
 	if (!CursorSub->bInitialize(hWnd, FLUSHMOUSECURSOR_DAT))	return FALSE;
@@ -231,8 +235,42 @@ BOOL			CCursor::bReloadCursor()
 	BOOL	bRet = FALSE;
 	vUnRegisterDrawIMEModeMouseByWndThread();
 
+	vUnRegisterIMECursorChangeThread();
+
 	if (stIMECursorData.dwDisplayIMEModeMethod == DisplayIMEModeMethod_RESOURCE) {
 		SystemParametersInfo(SPI_SETCURSORS, 0, NULL, 0);
+	}
+
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEDrawIMEModeThreadSentinel, FALSE);
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
+	if (DrawIMEModeCaretThread) {
+		DrawIMEModeCaretThread->bSetSentinel(FALSE);
+		delete DrawIMEModeCaretThread;
+		DrawIMEModeCaretThread = NULL;
+	}
+
+	if (DrawIMEModeThread) {
+		DrawIMEModeThread->bSetSentinel(FALSE);
+		delete DrawIMEModeThread;
+		DrawIMEModeThread = NULL;
+	}
+
+	if (stIMECursorData.CursorWindow) {
+		if (!stIMECursorData.CursorWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
+			bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, CURSORWINDOW_CATEGORY);
+			PostMessage(stIMECursorData.hMainWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+		}
+		delete	stIMECursorData.CursorWindow;
+		stIMECursorData.CursorWindow = NULL;
+	}
+
+	if (stIMECursorData.CaretWindow) {
+		if (!stIMECursorData.CaretWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
+			bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, CURSORWINDOW_CATEGORY);
+			PostMessage(stIMECursorData.hMainWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+		}
+		delete	stIMECursorData.CaretWindow;
+		stIMECursorData.CaretWindow = NULL;
 	}
 
 	if (!CursorSub->bUnLoadCursorData())	goto Cleanup;
@@ -243,42 +281,24 @@ BOOL			CCursor::bReloadCursor()
 
 	if (!CursorSub->hLoadCursorData())	goto Cleanup;
 
-	if (stIMECursorData.CursorWindow) {
-		if (!stIMECursorData.CursorWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
-		}
-		delete	stIMECursorData.CursorWindow;
-		stIMECursorData.CursorWindow = NULL;
-	}
 	if (!stIMECursorData.CursorWindow) {
 		stIMECursorData.CursorWindow = new CCursorWindow;
 		if (stIMECursorData.CursorWindow == NULL)	goto Cleanup;
-		if (!stIMECursorData.CursorWindow->bRegister((HINSTANCE)GetWindowLongPtr(m_hMainWnd, GWLP_HINSTANCE), CLASS_CURSORWINDOW))	goto Cleanup;
+		if (!stIMECursorData.CursorWindow->bRegister((HINSTANCE)GetWindowLongPtr(stIMECursorData.hMainWnd, GWLP_HINSTANCE), CLASS_CURSORWINDOW))	goto Cleanup;
 	}
 	stIMECursorData.CursorWindow->vSetModeStringColorFont(stIMECursorData.lpstNearDrawMouseCursor[IMEMODE_IMEHIDE].szMode, stIMECursorData.lpstNearDrawMouseCursor[IMEMODE_IMEHIDE].dwColor, stIMECursorData.lpstNearDrawMouseCursor[IMEMODE_IMEHIDE].szFont);
 
-	if (stIMECursorData.CaretWindow) {
-		if (!stIMECursorData.CaretWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
-		}
-		delete	stIMECursorData.CaretWindow;
-		stIMECursorData.CaretWindow = NULL;
-	}
 	if (!stIMECursorData.CaretWindow) {
 		stIMECursorData.CaretWindow = new CCursorWindow;
 		if (stIMECursorData.CaretWindow == NULL)	goto Cleanup;
-		if (!stIMECursorData.CaretWindow->bRegister((HINSTANCE)GetWindowLongPtr(m_hMainWnd, GWLP_HINSTANCE), CLASS_CARETWINDOW))	goto Cleanup;
+		if (!stIMECursorData.CaretWindow->bRegister((HINSTANCE)GetWindowLongPtr(stIMECursorData.hMainWnd, GWLP_HINSTANCE), CLASS_CARETWINDOW))	goto Cleanup;
 	}
 	stIMECursorData.CaretWindow->vSetModeStringColorFont(stIMECursorData.lpstNearDrawCaretCursor[IMEMODE_IMEHIDE].szMode, stIMECursorData.lpstNearDrawCaretCursor[IMEMODE_IMEHIDE].dwColor, stIMECursorData.lpstNearDrawCaretCursor[IMEMODE_IMEHIDE].szFont);
 
-	if (stIMECursorData.MouseWindow) {
-		if (!stIMECursorData.MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
-		}
-		delete	stIMECursorData.MouseWindow;
-		stIMECursorData.MouseWindow = NULL;
-	}
 	if (!stIMECursorData.MouseWindow) {
 		stIMECursorData.MouseWindow = new CCursorWindow;
 		if (stIMECursorData.MouseWindow == NULL)	goto Cleanup;
-		if (!stIMECursorData.MouseWindow->bRegister((HINSTANCE)GetWindowLongPtr(m_hMainWnd, GWLP_HINSTANCE), CLASS_MOUSEWINDOW))	goto Cleanup;
+		if (!stIMECursorData.MouseWindow->bRegister((HINSTANCE)GetWindowLongPtr(stIMECursorData.hMainWnd, GWLP_HINSTANCE), CLASS_MOUSEWINDOW))	goto Cleanup;
 	}
 	stIMECursorData.MouseWindow->vSetModeStringColorFont(stIMECursorData.lpstNearDrawMouseByWndCursor[IMEMODE_IMEHIDE].szMode, stIMECursorData.lpstNearDrawMouseByWndCursor[IMEMODE_IMEHIDE].dwColor, stIMECursorData.lpstNearDrawMouseByWndCursor[IMEMODE_IMEHIDE].szFont);
 
@@ -290,25 +310,24 @@ BOOL			CCursor::bReloadCursor()
 	if (!DrawIMEModeThread) {
 		DrawIMEModeThread = new CThread;
 		if (DrawIMEModeThread != NULL) {
-			if (!bRegisterDrawIMEModeThread(m_hMainWnd))	goto Cleanup;
+			if (!bRegisterDrawIMEModeThread(stIMECursorData.hMainWnd))	goto Cleanup;
 		}
 	}
 
 	if (stIMECursorData.dwDisplayIMEModeMethod != DisplayIMEModeMethod_RESOURCE) {
 		vUnRegisterIMECursorChangeThread();
-		if (!bRegisterDrawIMEModeMouseByWndThread(m_hMainWnd))	goto Cleanup;
+		if (!bRegisterDrawIMEModeMouseByWndThread(stIMECursorData.hMainWnd))	goto Cleanup;
 		stIMECursorData.uuMouseWindowDiffTick = stIMECursorData.uuMouseWindowDiffTickDrawByWindow;
 		if (!bStartIMECursorChangeThread(GetForegroundWindow()))	goto Cleanup;
 	}
 	else {
 		vUnRegisterDrawIMEModeMouseByWndThread();
-		if (!bRegisterIMECursorChangeThread(m_hMainWnd)) goto Cleanup;
+		if (!bRegisterIMECursorChangeThread(stIMECursorData.hMainWnd)) goto Cleanup;
 		stIMECursorData.uuMouseWindowDiffTick = stIMECursorData.uuMouseWindowDiffTickDrawByResource;
 		if (!bStartIMECursorChangeThread(GetForegroundWindow()))	goto Cleanup;
 	}
 
 	bRet = TRUE;
-
 Cleanup:
 	if (!bRet) {
 		SystemParametersInfo(SPI_SETCURSORS, 0, NULL, 0);
@@ -443,7 +462,7 @@ VOID			CCursor::vSetParamFromRegistry()
 BOOL		CCursor::bStartIMECursorChangeThread(HWND hWndObserved)
 {
 	stIMECursorData.dwWaitTimeMouseWindow = 0;
-	stIMECursorData.bIMEModeByWindowThreadSentinel = FALSE;
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
 	return bStartIMECursorChangeThreadSub(hWndObserved);
 }
 
@@ -453,7 +472,7 @@ BOOL		CCursor::bStartIMECursorChangeThread(HWND hWndObserved)
 BOOL		CCursor::bStartIMECursorChangeThreadWait(HWND hWndObserved, DWORD dwWaitTime)
 {
 	stIMECursorData.dwWaitTimeMouseWindow = dwWaitTime;
-	stIMECursorData.bIMEModeByWindowThreadSentinel = FALSE;
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
 	return bStartIMECursorChangeThreadSub(hWndObserved);
 }
 
@@ -462,7 +481,7 @@ BOOL		CCursor::bStartIMECursorChangeThreadWait(HWND hWndObserved, DWORD dwWaitTi
 //
 BOOL		CCursor::bStartIMECursorChangeThreadTimer(HWND hWndObserved)
 {
-	if (stIMECursorData.bIMEModeByWindowThreadSentinel)	return TRUE;
+	if (CHECK_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel))	return TRUE;
 	stIMECursorData.dwWaitTimeMouseWindow = 0;
 	return bStartIMECursorChangeThreadSub(hWndObserved);
 }
@@ -478,7 +497,7 @@ BOOL		CCursor::bStartIMECursorChangeThreadRawInput(HWND hWndObserved)
 	}
 	uuMouseWindowTick = _uuMouseWindowTick;
 	stIMECursorData.dwWaitTimeMouseWindow = 0;
-	stIMECursorData.bIMEModeByWindowThreadSentinel = FALSE;
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
 	return bStartIMECursorChangeThreadSub(hWndObserved);
 }
 
@@ -498,7 +517,7 @@ BOOL		CCursor::bStartIMECursorChangeThreadSub(HWND hWndObserved)
 			if (!bReloadCursor())	return FALSE;
 		}
 		if (DrawIMEModeMouseByWndThread == NULL) {
-			if (!bRegisterDrawIMEModeMouseByWndThread(m_hMainWnd))	return FALSE;
+			if (!bRegisterDrawIMEModeMouseByWndThread(stIMECursorData.hMainWnd))	return FALSE;
 		}
 		if (stIMECursorData.MouseWindow && (stIMECursorData.MouseWindow->hGetHWND() == hWndObserved))	return TRUE;
 		if (lpAppRegData->dwDisplayIMEModeMethod == DisplayIMEModeMethod_ByWindow) {
@@ -512,9 +531,9 @@ BOOL		CCursor::bStartIMECursorChangeThreadSub(HWND hWndObserved)
 	}
 	else {
 		if (IMECursorChangeThread == NULL) {
-			if (!bRegisterIMECursorChangeThread(m_hMainWnd))	return FALSE;
+			if (!bRegisterIMECursorChangeThread(stIMECursorData.hMainWnd))	return FALSE;
 		}
-		if (stIMECursorData.bIMEModeByWindowThreadSentinel)	return TRUE;
+		if (CHECK_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel))	return TRUE;
 		if (!IMECursorChangeThread->bStart())	return FALSE;
 	}
 	return TRUE;
@@ -546,6 +565,7 @@ BOOL		CCursor::bStartDrawIMEModeThreadWait(HWND hWndObserved, DWORD dwWaitTime)
 BOOL		CCursor::bStartDrawIMEModeThreadSub(HWND hWndObserved)
 {
 	if (!stIMECursorData.CursorWindow || !stIMECursorData.CaretWindow)	return FALSE;
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEDrawIMEModeThreadSentinel, FALSE);
 	if (stIMECursorData.CursorWindow->hGetHWND() == hWndObserved || stIMECursorData.CaretWindow->hGetHWND() == hWndObserved)	return TRUE;
 	vSetParamFromRegistry();
 	if (stIMECursorData.bSupportVirtualDesktop) {
@@ -557,7 +577,7 @@ BOOL		CCursor::bStartDrawIMEModeThreadSub(HWND hWndObserved)
 				stIMECursorData.bDisplayIMEModeOnCursor = FALSE;
 				stIMECursorData.bDisplayIMEModeIMEOFF = FALSE;
 				stIMECursorData.bDrawNearCaret = FALSE;
-				stIMECursorData.bIMEModeByWindowThreadSentinel = FALSE;
+				SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
 				SleepEx(50, FALSE);
 				if (stIMECursorData.MouseWindow)	if (!stIMECursorData.MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE)) return FALSE;
 				if (stIMECursorData.CursorWindow)	if (!stIMECursorData.CursorWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE)) return FALSE;
@@ -571,7 +591,7 @@ BOOL		CCursor::bStartDrawIMEModeThreadSub(HWND hWndObserved)
 	if (!DrawIMEModeThread) {
 		DrawIMEModeThread = new CThread;
 		if (DrawIMEModeThread != NULL) {
-			if (!bRegisterDrawIMEModeThread(m_hMainWnd))	return FALSE;
+			if (!bRegisterDrawIMEModeThread(stIMECursorData.hMainWnd))	return FALSE;
 		}
 	}
 	if (stIMECursorData.bDrawNearCaret)	stIMECursorData.hWndCaret = hGetCaretPosByAccessibleObjectFromWindow(GetForegroundWindow(), &stIMECursorData.rcCaret, FALSE);
@@ -581,7 +601,7 @@ BOOL		CCursor::bStartDrawIMEModeThreadSub(HWND hWndObserved)
 		DrawIMEModeThread = NULL;
 		DrawIMEModeThread = new CThread;
 		if (!DrawIMEModeThread)	return FALSE;
-		if (!bRegisterDrawIMEModeThread(m_hMainWnd)) return FALSE;
+		if (!bRegisterDrawIMEModeThread(stIMECursorData.hMainWnd)) return FALSE;
 		if (!DrawIMEModeThread->bStart())	return FALSE;
 	}
 	return TRUE;
@@ -656,7 +676,7 @@ BOOL		CCursor::bIMECursorChangeRoutine(LPVOID lpvParam)
 BOOL		CCursor::bRegisterDrawIMEModeMouseByWndThread(HWND hWnd)
 {
 	if (!stIMECursorData.MouseWindow)	return FALSE;
-	stIMECursorData.bIMEModeByWindowThreadSentinel = FALSE;
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
 	SleepEx(50, FALSE);
 	vSetParamFromRegistry();
 
@@ -702,6 +722,10 @@ VOID		CCursor::vUnRegisterDrawIMEModeMouseByWndThread()
 {
 	vStopIMECursorChangeThread();
 	if (stIMECursorData.MouseWindow != NULL) {
+		if (!stIMECursorData.MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
+			bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, CURSORWINDOW_CATEGORY);
+			PostMessage(stIMECursorData.hMainWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+		}
 		delete	stIMECursorData.MouseWindow;
 		stIMECursorData.MouseWindow = NULL;
 	}
@@ -717,8 +741,11 @@ VOID		CCursor::vUnRegisterDrawIMEModeMouseByWndThread()
 //
 VOID		CCursor::vStopIMECursorChangeThread()
 {
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEModeByWindowThreadSentinel, FALSE);
+	SET_THREAD_SENTINEL(stIMECursorData.bIMEDrawIMEModeThreadSentinel, FALSE);
 	if (DrawIMEModeMouseByWndThread)	DrawIMEModeMouseByWndThread->bSetSentinel(FALSE);
 	if (stIMECursorData.MouseWindow)	stIMECursorData.MouseWindow->bShowWindow(SW_HIDE);
+	SleepEx(50, FALSE);
 }
 
 //
@@ -730,18 +757,26 @@ BOOL CCursor::bIMEModeMouseByWndThreadRoutine(LPVOID lpvParam)
 	LPIMECURSORDATA	lpstCursorData = reinterpret_cast<LPIMECURSORDATA>(lpvParam);
 	CCursor*	This = reinterpret_cast<CCursor*>(lpvParam);
 
-	lpstCursorData->bIMEModeByWindowThreadSentinel = TRUE;
+	SET_THREAD_SENTINEL(lpstCursorData->bIMEModeByWindowThreadSentinel, TRUE);
 
-	BOOL		bRet = TRUE;
-	CURSORINFO	CursorInfo{ CursorInfo.cbSize = sizeof(CURSORINFO) };
-
-	if (lpstCursorData->dwWaitTimeMouseWindow) {
-		SleepEx(lpstCursorData->dwWaitTimeMouseWindow, TRUE);
-		if (!lpstCursorData->bIMEModeByWindowThreadSentinel) return TRUE;
+	DWORD dwRemainingWaitTime = lpstCursorData->dwWaitTimeMouseWindow;
+	while (dwRemainingWaitTime != 0) {
+		DWORD dwSleepTime = (dwRemainingWaitTime < 10) ? dwRemainingWaitTime : 10;
+		SleepEx(dwSleepTime, TRUE);
+		if (!CHECK_THREAD_SENTINEL(lpstCursorData->bIMEModeByWindowThreadSentinel)) return TRUE;
+		dwRemainingWaitTime -= dwSleepTime;
 	}
+	BOOL		bRet = TRUE;
+	CURSORINFO	CursorInfo{};
+	HWND	hWndAtPoint = NULL, hWndForeground = NULL;
+	DWORD	dwIMEMode = 0;
+	BOOL	bCapsLock = FALSE;
+	RECT	rcMouse{}, _rcMouse{};
 	do {
+		if (!CHECK_THREAD_SENTINEL(lpstCursorData->bIMEModeByWindowThreadSentinel)) break;
 		if (!lpstCursorData->bDisplayIMEModeOnCursor) break;
 		if (!lpstCursorData->MouseWindow)  { bRet = FALSE;	break; }
+		if (bSecureDesktopActive)	break;
 		CursorInfo.cbSize = sizeof(CURSORINFO);
 		if (!GetCursorInfo(&CursorInfo)) { bRet = FALSE; break; }
 		if (lpstCursorData->bSupportVirtualDesktop) {
@@ -751,18 +786,18 @@ BOOL CCursor::bIMEModeMouseByWndThreadRoutine(LPVOID lpvParam)
 			for (int i = 0; i < targetClassCount; ++i) {
 				hTargetWnd[i] = hGetCachedWindowExByClassName(NULL, NULL, szTargetClasses[i]);
 			}
-			std::function<BOOL()> hideCursorAndReturn = [&]() {
+			auto hideCursorAndReturn = [&]() -> BOOL {
 				if (lpstCursorData->MouseWindow)	if (!lpstCursorData->MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE))	return FALSE;
 				if (lpstCursorData->CursorWindow)	if (!lpstCursorData->CursorWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE))	return FALSE;
 				if (lpstCursorData->CaretWindow)	if (!lpstCursorData->CaretWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE))	return FALSE;
 				if (!This->bChangeFlushMouseCursor(IMEHIDE, lpstCursorData, FALSE)) return FALSE;
 				lpstCursorData->uuMouseWindowDiffTick = lpstCursorData->uuMouseWindowDiffTickInVDT;
-				lpstCursorData->bIMEModeByWindowThreadSentinel = FALSE;
+				SET_THREAD_SENTINEL(lpstCursorData->bIMEModeByWindowThreadSentinel, FALSE);
 				SleepEx(0, TRUE);
 				return TRUE;
-				};
-			HWND	hWndAtPoint = WindowFromPoint(CursorInfo.ptScreenPos);
-			HWND	hWndForeground = GetForegroundWindow();
+			};
+			hWndAtPoint = WindowFromPoint(CursorInfo.ptScreenPos);
+			hWndForeground = GetForegroundWindow();
 			for (int i = 0; i < targetClassCount; ++i) {
 				if (hWndAtPoint == hTargetWnd[i] || hWndForeground == hTargetWnd[i]) {
 					return hideCursorAndReturn();
@@ -782,61 +817,67 @@ BOOL CCursor::bIMEModeMouseByWndThreadRoutine(LPVOID lpvParam)
 			|| hCur == lpstCursorData->hCursorWait || hCur == lpstCursorData->hCursorAppStarting || hCur == lpstCursorData->hCursorSizeNWSE
 			|| hCur == lpstCursorData->hCursorSizeNESW || hCur == lpstCursorData->hCursorSizeWE || hCur == lpstCursorData->hCursorSizeNS || hCur == lpstCursorData->hCursorSizeAll) {
 			if (!lpstCursorData->MouseWindow)  { bRet = FALSE;	break; }
+			if (bSecureDesktopActive)	break;
 			if (!lpstCursorData->MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE)) { bRet = FALSE; break; }
 			lpstCursorData->uuMouseWindowDiffTick = lpstCursorData->uuMouseWindowDiffTickNotDrawing;
 			break;
 		}
-		DWORD	dwIMEMode = Cime->dwIMEMode(lpstCursorData->hWndObserved, lpstCursorData->bForceHiragana);
+		dwIMEMode = Cime->dwIMEMode(lpstCursorData->hWndObserved, lpstCursorData->bForceHiragana);
 		dwIMEMode = (dwIMEMode == IMEENG) ? IMEOFF : dwIMEMode;
 		if ((dwIMEMode == IMEOFF) && !lpstCursorData->bDisplayIMEModeIMEOFF) dwIMEMode = IMEHIDE;
-		BOOL	bCapsLock = (GetKeyState(VK_CAPITAL) & 0x0001) ? TRUE : FALSE;
+		bCapsLock = (GetKeyState(VK_CAPITAL) & 0x0001) ? TRUE : FALSE;
 		if ((hCur == lpstCursorData->hCursorArrow || hCur == lpstCursorData->hCursorIBeam || hCur == lpstCursorData->hCursorHand)) {
 			if (lpstCursorData->dwDisplayIMEModeMethod == DisplayIMEModeMethod_ByWindow) {
+				if (bSecureDesktopActive)	break;
 				if(!This->bChangeFlushMouseCursor(IMEHIDE, lpstCursorData, FALSE)) { bRet = FALSE; break; }
 				lpstCursorData->uuMouseWindowDiffTick = lpstCursorData->uuMouseWindowDiffTickDrawByWindow;
 			}
 			else if (lpstCursorData->dwDisplayIMEModeMethod == DisplayIMEModeMethod_RES_AND_Window) {
 				if (!lpstCursorData->MouseWindow)  { bRet = FALSE;	break; }
+				if (bSecureDesktopActive)	break;
 				if (!lpstCursorData->MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, 0, 0, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE))  { bRet = FALSE;	break; }
 				if (!This->bChangeFlushMouseCursor(dwIMEMode, lpstCursorData, bCapsLock)) { bRet = FALSE; break; }
 				lpstCursorData->uuMouseWindowDiffTick = lpstCursorData->uuMouseWindowDiffTickDrawByResource;
 				break;
 			}
 		}
-		int		iMouse = iGetCursorID(dwIMEMode, lpstCursorData->lpstNearDrawMouseByWndCursor, bCapsLock);
+		const int	iMouse = iGetCursorID(dwIMEMode, lpstCursorData->lpstNearDrawMouseByWndCursor, bCapsLock);
 		if (!lpstCursorData->MouseWindow)  { bRet = FALSE;	break; }
 		lpstCursorData->MouseWindow->vSetModeStringColorFont(lpstCursorData->lpstNearDrawMouseByWndCursor[iMouse].szMode, lpstCursorData->lpstNearDrawMouseByWndCursor[iMouse].dwColor, lpstCursorData->lpstNearDrawMouseByWndCursor[iMouse].szFont);
-		RECT	rcMouse{
-			CursorInfo.ptScreenPos.x + lpstCursorData->iModeByWndSize + lpstCursorData->iIMEModeDistance,
-			CursorInfo.ptScreenPos.y + lpstCursorData->iModeByWndSize + lpstCursorData->iIMEModeDistance,
-			CursorInfo.ptScreenPos.x + lpstCursorData->iModeByWndSize * 2 + lpstCursorData->iIMEModeDistance,
-			CursorInfo.ptScreenPos.y + lpstCursorData->iModeByWndSize * 2 + lpstCursorData->iIMEModeDistance
-		};
-		rcMouse.right = rcMouse.left + lpstCursorData->iModeByWndSize;
-		rcMouse.bottom = rcMouse.top + lpstCursorData->iModeByWndSize;
-		if (!This->bAdjustModeSizeByMonitorDPIAsync()) break;
+		rcMouse.left = CursorInfo.ptScreenPos.x + lpstCursorData->iModeByWndSize + lpstCursorData->iIMEModeDistance;
+		rcMouse.top = CursorInfo.ptScreenPos.y + lpstCursorData->iModeByWndSize + lpstCursorData->iIMEModeDistance;
+		rcMouse.right = CursorInfo.ptScreenPos.x + lpstCursorData->iModeByWndSize * 2 + lpstCursorData->iIMEModeDistance;
+		rcMouse.bottom = CursorInfo.ptScreenPos.y + lpstCursorData->iModeByWndSize * 2 + lpstCursorData->iIMEModeDistance;
+		if (!This->bAdjustModeSizeByMonitorDPIAsync()) continue;
+		if (bSecureDesktopActive)	break;
 		if (!This->bAdjustModeSizeByMonitorDPI(lpstCursorData->iModeByWndSize, lpstCursorData->iModeByWndSize, &rcMouse)) { bRet = FALSE; break; }
-		int		iMouseSizeX = rcMouse.right - rcMouse.left;
-		int		iMouseSizeY = rcMouse.bottom - rcMouse.top;
+		int	iMouseSizeX = rcMouse.right - rcMouse.left;
+		int	iMouseSizeY = rcMouse.bottom - rcMouse.top;
 		rcMouse.left += iMouseSizeX / 2;	rcMouse.right += iMouseSizeX;
 		rcMouse.top -= iMouseSizeY / 4;		rcMouse.bottom += iMouseSizeY;
 		vAdjustFontXRightPosition(dwIMEMode, lpstCursorData->lpstNearDrawMouseByWndCursor[iMouse].szMode, &iMouseSizeX, &rcMouse);
 		if (lpstCursorData->dwIMEModeMouseWindow != dwIMEMode || lpstCursorData->bCapsLock != bCapsLock) {
 			if (!lpstCursorData->MouseWindow)  { bRet = FALSE;	break; }
+			if (bSecureDesktopActive)	break;
 			if (!lpstCursorData->MouseWindow->bSetWindowPos(HWND_NOTOPMOST, 0, 0, iMouseSizeX, iMouseSizeY, SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE)) { bRet = FALSE; break; }
 			SleepEx(50, TRUE);
 		}
-		SleepEx(0, TRUE);
 		if (!lpstCursorData->MouseWindow)  { bRet = FALSE;	break; }
+		if (bSecureDesktopActive)	break;
+		if (!lpstCursorData->MouseWindow->bGetWindowRect(&_rcMouse)) { bRet = FALSE; break; }
+		if (_rcMouse.left == rcMouse.left && _rcMouse.top == rcMouse.top) { SleepEx(1, TRUE); continue; }
+		if (bSecureDesktopActive)	break;
 		if (!lpstCursorData->MouseWindow->bSetWindowPos(HWND_TOPMOST, rcMouse.left, rcMouse.top, iMouseSizeX, iMouseSizeY, SWP_SHOWWINDOW | SWP_NOACTIVATE)) { bRet = FALSE; break; }
 		lpstCursorData->bCapsLock = bCapsLock;
 		lpstCursorData->dwIMEModeMouseWindow = dwIMEMode;
-		break;
 	} while (TRUE);
 
 	SleepEx(0, TRUE);
-	lpstCursorData->bIMEModeByWindowThreadSentinel = FALSE;
-	if (!bRet) This->bReloadCursor();
+	SET_THREAD_SENTINEL(lpstCursorData->bIMEModeByWindowThreadSentinel, FALSE);
+	if (!bRet && !CEventHook::bIsSecureDesktopActive()) {
+		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, CURSORWINDOW_CATEGORY);
+		PostMessage(lpstCursorData->hMainWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+	}
 	return bRet;
 }
 
@@ -1180,19 +1221,20 @@ BOOL		CCursor::bDrawIMEModeOnDisplaySub(LPIMECURSORDATA lpstCursorData, LPRECT l
 	int		iCaretSizeX = 0, iCaretSizeY = 0;
 	BOOL	_bCapsLock = (GetKeyState(VK_CAPITAL) & 0x0001) ? TRUE : FALSE;
 
-	lpstCursorData->bIMEDrawIMEModeThreadSentinel = TRUE;
+	SET_THREAD_SENTINEL(lpstCursorData->bIMEDrawIMEModeThreadSentinel, TRUE);
 
 	if (lpstCursorData->bDrawIMEModeWait) {
 #define	COUNT	10
 		int	iCount = (lpstCursorData->dwDrawIMEModeWaitTime + (COUNT + 1)) / COUNT;
 		for (; iCount >= 0; iCount--) {
-			if (!lpstCursorData->bIMEDrawIMEModeThreadSentinel) {
+			if (!CHECK_THREAD_SENTINEL(lpstCursorData->bIMEDrawIMEModeThreadSentinel)) {
 				return TRUE;
 			}
 			SleepEx(COUNT, TRUE);
 		}
 	}
 #undef COUNT
+	if (bSecureDesktopActive)	return TRUE;
 	if (lpstCursorData->bDrawNearCaret != FALSE) {
 		if (lpstCursorData->hWndCaret != NULL) {
 			hCaretWnd = lpstCursorData->hWndCaret;
@@ -1220,8 +1262,13 @@ BOOL		CCursor::bDrawIMEModeOnDisplaySub(LPIMECURSORDATA lpstCursorData, LPRECT l
 					vAdjustFontXLeftPosition(_dwIMEModeCaret, lpstCursorData->lpstNearDrawCaretCursor[iCaret].szMode, &iCaretSizeX, lprcCaret);
 					lpstCursorData->CaretWindow->vSetModeStringColorFont(lpstCursorData->lpstNearDrawCaretCursor[iCaret].szMode, lpstCursorData->lpstNearDrawCaretCursor[iCaret].dwColor, lpstCursorData->lpstNearDrawCaretCursor[IMEMODE_IMEOFF].szFont);
 					SleepEx(0, TRUE);
+					if (bSecureDesktopActive)	return TRUE;
 					if (lpstCursorData->CaretWindow->bSetWindowPos(HWND_TOPMOST, lprcCaret->left, lprcCaret->top, iCaretSizeX, iCaretSizeY, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
 						bFoundCaret = TRUE;
+					}
+					else {
+						bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, DRAWIMEMODE_CATEGORY);
+						PostMessage(lpstCursorData->hMainWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 					}
 				}
 			}
@@ -1241,12 +1288,12 @@ BOOL		CCursor::bDrawIMEModeOnDisplaySub(LPIMECURSORDATA lpstCursorData, LPRECT l
 		_dwIMEModeCursor = (_dwIMEModeCursor == IMEENG) ? IMEOFF : _dwIMEModeCursor;
 	}
 #define	COUNT	10
-	BOOL	bRet = FALSE;
+	BOOL	bRet = TRUE;
 	int		iCount = 0;
 	if (lpstCursorData->dwDisplayModeTime != 0)	iCount = (lpstCursorData->dwDisplayModeTime + (COUNT + 1)) / COUNT;
 	else iCount = COUNT;
 	for (; iCount >= 0; iCount--) {
-		bRet = FALSE;
+		if (bSecureDesktopActive)	break;
 		if (bFoundCaret == FALSE) {
 			iCursorSizeX = lpstCursorData->iModeMouseSize, iCursorSizeY = lpstCursorData->iModeMouseSize;
 			if (bCalcDisplayModeRect(&iCursorSizeX, &iCursorSizeY, &rcCursor)) {
@@ -1261,36 +1308,37 @@ BOOL		CCursor::bDrawIMEModeOnDisplaySub(LPIMECURSORDATA lpstCursorData, LPRECT l
 				vAdjustFontXLeftPosition(_dwIMEModeCursor, lpstCursorData->lpstNearDrawCaretCursor[iCursor].szMode, &iCursorSizeX, &rcCursor);
 				if (_dwIMEModeCursor != IMEHIDE) {
 					SleepEx(0, TRUE);
+					if (bSecureDesktopActive)	break;
 					if (!lpstCursorData->CursorWindow->bSetWindowPos(HWND_TOPMOST, rcCursor.left, rcCursor.top, iCursorSizeX, iCursorSizeY, (SWP_SHOWWINDOW | SWP_NOACTIVATE))) {
 						bRet = FALSE;
 						break;
 					}
 				}
-				bRet = TRUE;
-			}
-			else {
-				bRet = FALSE;
-				break;
 			}
 		}
-		SleepEx(COUNT, TRUE);
-		if (!lpstCursorData->bIMEDrawIMEModeThreadSentinel) {
-			bRet = TRUE;
+		if (!CHECK_THREAD_SENTINEL(lpstCursorData->bIMEDrawIMEModeThreadSentinel)) {
 			break;
 		}
+		SleepEx(COUNT, TRUE);
 	}
 #undef COUNT
 	lpstCursorData->CursorWindow->vSetModeStringColorFont(lpstCursorData->lpstNearDrawMouseCursor[IMEMODE_IMEHIDE].szMode, lpstCursorData->lpstNearDrawMouseCursor[IMEMODE_IMEHIDE].dwColor, lpstCursorData->lpstNearDrawMouseCursor[IMEMODE_IMEHIDE].szFont);
 	SleepEx(0, TRUE);
+	if (bSecureDesktopActive)	return TRUE;;
 	if (!lpstCursorData->CursorWindow->bSetWindowPos(HWND_NOTOPMOST, rcCursor.left, rcCursor.top, iCursorSizeX, iCursorSizeY, (SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE))) {
 		bRet = FALSE;
 	}
 	if (bFoundCaret) {
 		lpstCursorData->CaretWindow->vSetModeStringColorFont(lpstCursorData->lpstNearDrawCaretCursor[IMEMODE_IMEHIDE].szMode, lpstCursorData->lpstNearDrawCaretCursor[IMEMODE_IMEHIDE].dwColor, lpstCursorData->lpstNearDrawCaretCursor[IMEMODE_IMEHIDE].szFont);
 		SleepEx(0, TRUE);
+		if (bSecureDesktopActive)	return TRUE;;
 		if (!lpstCursorData->CaretWindow->bSetWindowPos(HWND_NOTOPMOST, lpstCursorData->rcCaret.left, lpstCursorData->rcCaret.top, iCaretSizeX, iCaretSizeY, (SWP_DEFERERASE | SWP_HIDEWINDOW | SWP_NOACTIVATE))) {
 			bRet = FALSE;
 		}
+	}
+	if (!bRet && !CEventHook::bIsSecureDesktopActive()) {
+		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, DRAWIMEMODE_CATEGORY);
+		PostMessage(lpstCursorData->hMainWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 	}
 	return bRet;
 }
@@ -1317,6 +1365,7 @@ int			CCursor::iGetCursorID(DWORD dwIMEMode, const LPFLUSHMOUSECURSOR lpstCursor
 BOOL		CCursor::bChangeFlushMouseCursor(UINT uCurID, LPIMECURSORDATA lpstCursorData, BOOL bUnderLine)
 {
 	if (lpstCursorData == NULL)	return FALSE;
+	if (lpstCursorData->lpstNearDrawMouseCursor == NULL)	return FALSE;
 
 	int		i = iGetCursorID(uCurID, lpstCursorData->lpstNearDrawMouseCursor, bUnderLine);
 	if (i == 0 && uCurID != lpstCursorData->lpstNearDrawMouseCursor[0].dwIMEMode) {
@@ -1411,5 +1460,6 @@ BOOL		CCursor::bIsDisplayWindow(HWND hWnd)
 	
 	return FALSE;
 }
+
 
  /* = EOF = */

@@ -237,18 +237,21 @@ BOOL		CTCPIP::bOpenPortForReceiveUDPv4(int Port)
 //
 // bReceivePacket()
 //
-BOOL		CTCPIP::bReceivePacket(LPVOID lpData, int cbSize) const
+BOOL		CTCPIP::bReceivePacket(LPVOID lpData, int cbSize, SOCKADDR_IN* lpSenderAddress) const
 {
-	if ((pSocket == INVALID_SOCKET) || (lpData == NULL) || (cbSize == 0))	return FALSE;
+	if ((pSocket == INVALID_SOCKET) || (lpData == NULL) || (cbSize == 0) || (lpSenderAddress == NULL))	return FALSE;
 
-	char *_lpData = reinterpret_cast<char *>(lpData);
-	int iRet = recv((SOCKET)pSocket, _lpData, cbSize, 0);
+	char* _lpData = reinterpret_cast<char*>(lpData);
+	int iSenderAddressSize = sizeof(SOCKADDR_IN);
+	ZeroMemory(lpSenderAddress, sizeof(SOCKADDR_IN));
+	int iRet = recvfrom((SOCKET)pSocket, _lpData, cbSize, 0, reinterpret_cast<SOCKADDR*>(lpSenderAddress), &iSenderAddressSize);
 	if (iRet == SOCKET_ERROR) {
 		int err = WSAGetLastError();
-		if (err == WSAEWOULDBLOCK || err == WSAETIMEDOUT)	return TRUE; // no data available (non-fatal)
+		if (err == WSAEWOULDBLOCK || err == WSAETIMEDOUT)	return TRUE;
 		return FALSE;
 	}
-	return	TRUE;
+	if (iRet != cbSize)	return FALSE;
+	return TRUE;
 }
 
 //

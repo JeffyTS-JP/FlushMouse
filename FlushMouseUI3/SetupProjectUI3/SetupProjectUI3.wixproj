@@ -26,7 +26,6 @@
     <ProjectReference Include="..\FlushMouseUI3\FlushMouseUI3.vcxproj" />
     <ProjectReference Include="..\..\FlushMouseDLL\FlushMouseDLL.vcxproj" />
     <ProjectReference Include="..\..\FlushMouse32\FlushMouse32.vcxproj" />
-    <ProjectReference Include="..\..\FlushMouseDLL32\FlushMouseDLL32.vcxproj" />
     <ProjectReference Include="..\..\FlushMouseCursor\FlushMouseCursor.vcxproj" />
   </ItemGroup>
   <ItemGroup>

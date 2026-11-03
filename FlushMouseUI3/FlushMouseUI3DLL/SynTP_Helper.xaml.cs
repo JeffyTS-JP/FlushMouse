@@ -51,7 +51,16 @@ namespace FlushMouseUI3DLL {
 		internal const Int32 SYNTPH_RECEIVERIPV6 = 0x33;            // receiver (IPv6)
 		internal const Int32 SYNTPH_RECEIVERIPV4_START = 0x04;      // receiver (always start IPv4)
 		internal const Int32 SYNTPH_RECEIVERIPV6_START = 0x34;      // receiver (always start IPv6)
-	}
+
+		internal const Int32 SETTINGSEX_SYNTPH_dwSynTPPadX = 3001;
+		internal const Int32 SETTINGSEX_SYNTPH_dwSynTPPadY = 3002;
+		internal const Int32 SETTINGSEX_SYNTPH_dwSynTPEdgeX = 3003;
+		internal const Int32 SETTINGSEX_SYNTPH_dwSynTPEdgeY = 3004;
+		internal const Int32 SETTINGSEX_SYNTPH_dwSynTPHelper1 = 3101;
+		internal const Int32 SETTINGSEX_SYNTPH_szSynTPSendIPAddr1 = 3102;
+		internal const Int32 SETTINGSEX_SYNTPH_szSynTPSendHostname1 = 3103;
+		internal const Int32 SETTINGSEX_SYNTPH_dwSynTPPortNo1 = 3104;
+		}
 
 	public sealed partial class SynTP_Helper : Page
 	{
@@ -157,7 +166,7 @@ namespace FlushMouseUI3DLL {
 			if (sender == null) { }
 			if (e == null) { }
 			if (g_hFlushMouseWnd != 0) {
-				if (UpdateProfile(SETTINGSEX_SYNTP_IS_STARTED) == 0) {
+				if (UpdateProfileRequireReturn(SETTINGSEX_SYNTP_IS_STARTED) == 0) {
 					bSynTPStarted1 = false;
 				}
 				else {
@@ -208,6 +217,7 @@ namespace FlushMouseUI3DLL {
 			if (m_Sentinel == false) return;
 			if (e == null) { }
 			RadioButton rb = sender as RadioButton;
+			Int32 iItem = SETTINGSEX_SYNTPH_dwSynTPHelper1;
 			if (rb != null) {
 				if (rb.Name == "rb1") {
 					dwSynTPHelper1 = SYNTPH_DISABLE;
@@ -242,7 +252,7 @@ namespace FlushMouseUI3DLL {
 					rb4.IsChecked = false;  rb5.IsChecked = true;
 				}
 				EnableDisableItems(sender as RadioButton, e);
-				UpdateProfile(SETTINGSEX_SYNTP_SETREGISRY);
+				UpdateProfile(SETTINGSEX_SYNTP_SETREGISRY, SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY, iItem);
 			}
 		}
 
@@ -292,58 +302,69 @@ namespace FlushMouseUI3DLL {
 			if (m_Sentinel == false) return;
 			if (e == null) { }
 			TextBox tb = sender as TextBox;
+			Int32 iItem = 0;
 			if (tb != null) {
 				if (tb == tb1) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); tb.Text = dwSynTPPadX.ToString(); tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 9999) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else dwSynTPPadX = Convert.ToInt32(tb.Text);
+					iItem = SETTINGSEX_SYNTPH_dwSynTPPadX;
 				}
 				else if (tb == tb2) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); tb.Text = dwSynTPPadY.ToString(); tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 9999) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else dwSynTPPadY = Convert.ToInt32(tb.Text);
+					iItem = SETTINGSEX_SYNTPH_dwSynTPPadY;
 				}
 				else if (tb == tb3) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); tb.Text = dwSynTPEdgeX.ToString(); tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 9999) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else dwSynTPEdgeX = Convert.ToInt32(tb.Text);
+					iItem = SETTINGSEX_SYNTPH_dwSynTPEdgeX;
 				}
 				else if (tb == tb4) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); tb.Text = dwSynTPEdgeY.ToString(); tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 9999) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else dwSynTPEdgeY = Convert.ToInt32(tb.Text);
+					iItem = SETTINGSEX_SYNTPH_dwSynTPEdgeY;
 				}
 				else if (tb == tb5_1) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); if (szSynTPSendIPAddr1_1 == null) tb.Text = "0"; else tb.Text = szSynTPSendIPAddr1_1; tb.Focus(FocusState.Programmatic);}
 					if (CheckNumeric(tb.Text, 0, 255) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else szSynTPSendIPAddr1_1 = tb.Text;
+					iItem = SETTINGSEX_SYNTPH_szSynTPSendIPAddr1;
 				}
 				else if (tb == tb5_2) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); if (szSynTPSendIPAddr1_2 == null) tb.Text = "0"; else tb.Text = szSynTPSendIPAddr1_2; tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 255) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else szSynTPSendIPAddr1_2 = tb.Text;
+					iItem = SETTINGSEX_SYNTPH_szSynTPSendIPAddr1;
 				}
 				else if (tb == tb5_3) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); if (szSynTPSendIPAddr1_3 == null) tb.Text = "0"; else tb.Text = szSynTPSendIPAddr1_3; tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 255) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else szSynTPSendIPAddr1_3 = tb.Text;
+					iItem = SETTINGSEX_SYNTPH_szSynTPSendIPAddr1;
 				}
 				else if (tb == tb5_4) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); if (szSynTPSendIPAddr1_4 == null) tb.Text = "0"; else tb.Text = szSynTPSendIPAddr1_4; tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 0, 255) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else szSynTPSendIPAddr1_4 = tb.Text;
+					iItem = SETTINGSEX_SYNTPH_szSynTPSendIPAddr1;
 				}
 				else if (tb == tb6) {
 					if (tb.Text.Length == 0) { if ((szSynTPSendHostname1 != null) && (szSynTPSendHostname1.Length != 0)) { tb.Text = szSynTPSendHostname1; tb.Focus(FocusState.Programmatic); } return; }
 					if (CheckHostname(tb.Text) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else szSynTPSendHostname1 = tb.Text;
+					iItem = SETTINGSEX_SYNTPH_szSynTPSendHostname1;
 				}
 				else if (tb == tb7) {
 					if (tb.Text.Length == 0) { MessageBeep(MB_ICONWARNING); tb.Text = dwSynTPPortNo1.ToString(); tb.Focus(FocusState.Programmatic); }
 					if (CheckNumeric(tb.Text, 50000, 59999) == false) { MessageBeep(MB_ICONWARNING); tb.Undo(); tb.Focus(FocusState.Programmatic); return; }
 					else dwSynTPPortNo1 = Convert.ToInt32(tb.Text);
+					iItem = SETTINGSEX_SYNTPH_dwSynTPPortNo1;
 				}
-				UpdateProfile(SETTINGSEX_SYNTP_SETREGISRY);
+				UpdateProfile(SETTINGSEX_SYNTP_SETREGISRY, SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY, iItem);
 			}
 		}
 
@@ -377,6 +398,7 @@ namespace FlushMouseUI3DLL {
 			if (m_Sentinel == false) return;
 			if (e == null) { }
 			CheckBox cb = sender as CheckBox;
+			Int32 iItem = SETTINGSEX_SYNTPH_dwSynTPHelper1;
 			if (cb == null) { return; }
 			if (cb.Name == "cb1") {
 				if (cb.IsChecked == true) {
@@ -394,7 +416,7 @@ namespace FlushMouseUI3DLL {
 					else if (rb3.IsChecked == true) dwSynTPHelper1 = SYNTPH_RECEIVERIPV4;
 					}
 				EnableDisableItems(sender, e);
-				UpdateProfile(SETTINGSEX_SYNTP_SETREGISRY);
+				UpdateProfile(SETTINGSEX_SYNTP_SETREGISRY, SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY, iItem);
 			}
 		}
 
@@ -405,11 +427,11 @@ namespace FlushMouseUI3DLL {
 			if (btn == null) { return; }
 			if (btn.Name == "btn1") {
 				btn1?.IsEnabled = false;	btn2?.IsEnabled = false;
-				if (UpdateProfile(SETTINGSEX_SYNTP_START) != 0) bSynTPStarted1 = true;
+				if (UpdateProfileRequireReturn(SETTINGSEX_SYNTP_START) != 0) bSynTPStarted1 = true;
 				else bSynTPStarted1 = false;
 			}
 			else if (btn.Name == "btn2") {
-				UpdateProfile(SETTINGSEX_SYNTP_STOP);
+				UpdateProfile(SETTINGSEX_SYNTP_STOP, SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY, 0);
 				bSynTPStarted1 = false;
 			}
 			EnableDisableItems(sender, e);

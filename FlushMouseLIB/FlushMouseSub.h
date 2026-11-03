@@ -46,6 +46,11 @@ extern HWND	 	hGetObservedWnd();
 extern BOOL	 	bCreateProcess(LPCTSTR lpszExecName, LPTSTR lpCommandLine);
 
 //
+// Global Data
+//
+extern BOOL		bSecureDesktopActive;
+
+//
 // class CRawInputDevice
 //
 class CRawInputDevice	:	public CRawInput
@@ -98,10 +103,12 @@ class CEventHook
 
 		BOOL	bEventSet(HWND hWnd);
 		BOOL	bEventUnset();
+		static BOOL		bIsSecureDesktopActive();
 
 	private:
 		static void CALLBACK vHandleEvent(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
 		static void CALLBACK vHandleEventIME(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
+		static void CALLBACK vHandleEventDesktopSwitch(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
 
 	public:
 
@@ -109,6 +116,7 @@ class CEventHook
 		HWND			hMainWnd;
 		HWINEVENTHOOK	hEventHook;
 		HWINEVENTHOOK	hEventHookIME;
+		HWINEVENTHOOK	hEventHookDesktopSwitch;
 };
 
 //

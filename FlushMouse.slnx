@@ -15,7 +15,6 @@
   <Project Path="FlushMouse/FlushMouse.vcxproj" Id="25ccb51d-e30e-4a21-ba9d-09cf79484fe9">
     <BuildDependency Project="FlushMouse32/FlushMouse32.vcxproj" />
     <BuildDependency Project="FlushMouseCursor/FlushMouseCursor.vcxproj" />
-    <BuildDependency Project="FlushMouseDLL32/FlushMouseDLL32.vcxproj" />
     <BuildDependency Project="FlushMouseUI3/FlushMouseSettings/FlushMouseSettings.vcxproj" />
     <BuildDependency Project="FlushMouseUI3/FlushMouseUI3DLL/FlushMouseUI3DLL.csproj" />
     <BuildDependency Project="MiscLIB/MiscLIB.vcxproj" />
@@ -36,12 +35,6 @@
     <Platform Solution="*|arm64" Project="x64" />
     <Platform Solution="*|Mixed Platform for FlushMouse" Project="x64" />
     <Build Solution="*|x86" Project="false" />
-  </Project>
-  <Project Path="FlushMouseDLL32/FlushMouseDLL32.vcxproj" Id="701b5f8e-0e39-40c3-a692-b23a3836bede">
-    <Platform Solution="*|arm64" Project="x64" />
-    <Platform Solution="*|Mixed Platform for FlushMouse" Project="Win32" />
-    <Platform Solution="*|x64" Project="Win32" />
-    <Build Solution="*|x64" Project="false" />
   </Project>
   <Project Path="FlushMouseLIB/FlushMouseLIB.vcxproj" Id="24085cf0-ec19-4a1c-9ddf-1c04a571ed57">
     <BuildDependency Project="MiscLIB/MiscLIB.vcxproj" />

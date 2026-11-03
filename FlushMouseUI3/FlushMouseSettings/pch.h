@@ -60,6 +60,7 @@
 #include "winrt/Microsoft.UI.Xaml.XamlTypeInfo.h"
 #include "winrt/FlushMouseUI3DLL.h"
 #include "winrt/FlushMouseUI3DLL.FlushMouseUI3DLL_XamlTypeInfo.h"
+#include "Generated Files/FlushMouseSettings.xaml.g.h"
 
 #pragma pop_macro("GetCurrentTime")
 

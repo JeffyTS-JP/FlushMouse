@@ -185,8 +185,8 @@ void App::OnLaunched(Microsoft::UI::Xaml::LaunchActivatedEventArgs const&)
 {
 #ifdef _DEBUG
 	UnhandledException([this](IInspectable const&, UnhandledExceptionEventArgs const&) {
-		MessageBox(NULL, L"EXCEPTION", L"FlushMouseSettings", (MB_ICONSTOP | MB_OK));
-		});
+		MessageBox(NULL, L"EXCEPTION", FLUSHMOUSESETTINGS, (MB_ICONSTOP | MB_OK));
+	});
 #endif // _DEBUG
 
 #if defined _DEBUG
@@ -486,6 +486,14 @@ static BOOL		Cls_OnSettingsEx(HWND hWnd, int iCode, int iSubCode)
 			if (!Profile->bSetProfileData())	return FALSE;
 			return TRUE;
 		case SETTINGSEX_RELOAD_REGISTRY:
+			return TRUE;
+		case SETTINGSEX_RELOAD_GENERAL_REGISTRY:
+			vSettingDialogApply();
+			if (!Profile->bSetProfileData4Mouse())	return FALSE;
+			return TRUE;
+		case SETTINGSEX_RELOAD_IMEMODE_REGISTRY:
+			vSettingDialogApply();
+			if (!Profile->bSetProfileData4IMEMode())	return FALSE;
 			return TRUE;
 		case SETTINGSEX_RELOAD_MOUSECURSOR:
 			vSettingDialogApply();

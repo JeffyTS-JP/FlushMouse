@@ -561,24 +561,35 @@ BOOL		CSynTP::bReceivePacketThreadRoutine(LPVOID lpvParam)
 
 	do {
 		ZeroMemory(szReceiveData, sizeof(szReceiveData));
-		if (This->Receiver)	This->Receiver->bReceivePacket(szReceiveData, sizeof(szReceiveData));
-		if (szReceiveData[0] == '\0')	continue;
-		_uuTickCount64 = GetTickCount64();
-		if ((_uuTickCount64 - uuTickCount64) > RECEIVE_LAP_TIME) {
-			uuTickCount64 = _uuTickCount64;
-			size_t	size = strnlen_s(szReceiveData, SYNTP_DATA_BUFFER_SIZE);
-			if (size < SYNTP_DATA_BUFFER_SIZE)	szReceiveData[size] = '\0';
-			POINT	pt{};
-			GetCursorPos(&pt);
-			int	iMouseData = atoi(&szReceiveData[2]);
-			if (iMouseData == 0)	continue;
-			if (szReceiveData[0] == 'Y') {
-				This->bSendInput(MOUSEEVENTF_WHEEL, pt.x, pt.y, iMouseData);
+		SOCKADDR_IN senderAddress{};
+		if (This->Receiver && This->Receiver->bReceivePacket(szReceiveData, sizeof(szReceiveData), &senderAddress)) {
+			const BYTE* sender = reinterpret_cast<const BYTE*>(&senderAddress.sin_addr.S_un.S_addr);
+			const BOOL isPrivate = (sender[0] == 10) ||
+				((sender[0] == 172) && (sender[1] >= 16) && (sender[1] <= 31)) ||
+				((sender[0] == 192) && (sender[1] == 168));
+			if (!isPrivate) continue;
+			if ((szReceiveData[0] == '\0') || ((szReceiveData[0] != 'Y') && (szReceiveData[0] != 'X'))) continue;
+			if (szReceiveData[1] != ' ') continue;
+
+			_uuTickCount64 = GetTickCount64();
+			if ((_uuTickCount64 - uuTickCount64) > RECEIVE_LAP_TIME) {
+				uuTickCount64 = _uuTickCount64;
+				const size_t size = strnlen_s(szReceiveData, SYNTP_DATA_BUFFER_SIZE);
+				char* end = NULL;
+				const long iMouseData = strtol(&szReceiveData[2], &end, 10);
+				if ((end != &szReceiveData[size]) || (iMouseData == 0) ||
+					(iMouseData < (-WHEEL_DELTA)) || (iMouseData > WHEEL_DELTA)) continue;
+
+				POINT pt{};
+				GetCursorPos(&pt);
+				if (szReceiveData[0] == 'Y') {
+					This->bSendInput(MOUSEEVENTF_WHEEL, pt.x, pt.y, (int)iMouseData);
+				}
+				else if (szReceiveData[0] == 'X') {
+					This->bSendInput(MOUSEEVENTF_HWHEEL, pt.x, pt.y, (int)iMouseData);
+				}
+				else continue;
 			}
-			else if (szReceiveData[0] == 'X') {
-				This->bSendInput(MOUSEEVENTF_HWHEEL, pt.x, pt.y, iMouseData);
-			}
-			else continue;
 		}
 	} while (This->ReceivePacketThread->bCheckSentinel());
 	return TRUE;

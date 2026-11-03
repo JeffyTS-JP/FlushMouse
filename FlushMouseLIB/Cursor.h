@@ -95,6 +95,7 @@ typedef struct tagIMECursorData
 	BOOL		bUseBigArrow;
 	BOOL		bDisplayFocusWindowIME;
 
+	HWND		hMainWnd;
 	HWND		hWndObserved;
 	DWORD		dwIMEModeCursor;
 	BOOL		bDrawIMEModeWait;
@@ -105,8 +106,8 @@ typedef struct tagIMECursorData
 	RECT		rcCaret;
 	BOOL		bCapsLock;
 
-	BOOL		bIMEModeByWindowThreadSentinel;
-	BOOL		bIMEDrawIMEModeThreadSentinel;
+	BOOL volatile	bIMEModeByWindowThreadSentinel;
+	BOOL volatile	bIMEDrawIMEModeThreadSentinel;
 
 	ULONGLONG	uuMouseWindowDiffTick;
 
@@ -192,7 +193,6 @@ class CCursor
 	private:
 		IMECURSORDATA	stIMECursorData;
 
-		HWND			m_hMainWnd;
 		HMODULE			hCursorData;
 		int				iCursorDataLoadCount;
 

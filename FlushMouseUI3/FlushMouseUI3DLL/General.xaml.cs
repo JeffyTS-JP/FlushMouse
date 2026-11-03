@@ -46,6 +46,24 @@ namespace FlushMouseUI3DLL {
 	public sealed partial class General
 	{
 		private static bool m_Sentinel {  get; set; }
+
+		internal const Int32 SETTINGSEX_GENERAL_bDisplayFocusWindowIME = 1001;
+		internal const Int32 SETTINGSEX_GENERAL_bDisplayIMEModeOnCursor = 1002;
+		internal const Int32 SETTINGSEX_GENERAL_bDisplayIMEModeIMEOFF = 1003;
+		internal const Int32 SETTINGSEX_GENERAL_bOffChangedFocus = 1004;
+		internal const Int32 SETTINGSEX_GENERAL_bForceHiragana = 1005;
+		internal const Int32 SETTINGSEX_GENERAL_bDoModeDispByIMEKeyDown = 1006;
+		internal const Int32 SETTINGSEX_GENERAL_bDoModeDispByMouseBttnUp = 1007;
+		internal const Int32 SETTINGSEX_GENERAL_bDoModeDispByCtrlUp = 1008;
+		internal const Int32 SETTINGSEX_GENERAL_bDrawNearCaret = 1009;
+		internal const Int32 SETTINGSEX_GENERAL_bSupportVirtualDesktop = 1010;
+		internal const Int32 SETTINGSEX_GENERAL_bIMEModeForced = 1011;
+		internal const Int32 SETTINGSEX_GENERAL_bEnableEPHelper = 1012;
+		internal const Int32 SETTINGSEX_GENERAL_iCursorSize = 1013;
+		internal const Int32 SETTINGSEX_GENERAL_dwDisplayModeTime = 1014;
+		internal const Int32 SETTINGSEX_GENERAL_dwAdditionalWaitTime = 1015;
+		internal const Int32 SETTINGSEX_GENERAL_dwWaitWaveTime = 1016;
+		internal const Int32 SETTINGSEX_GENERAL_dwDisplayIMEModeMethod = 1017;
 	}
 
 	public sealed partial class General : Page {
@@ -85,14 +103,14 @@ namespace FlushMouseUI3DLL {
 				else {
 					sl4?.IsEnabled = true;
 				}
-				if (ts1.IsOn)   text1.Text = "オン";        else text1.Text = "オフ";
-				if (ts3.IsOn)   text3.Text = "オン";        else text3.Text = "オフ";
-				if (ts4.IsOn)   text4.Text = "オン";        else text4.Text = "オフ";
-				if (ts5.IsOn)   text5.Text = "オン";        else text5.Text = "オフ";
-				if (ts6.IsOn)   text6.Text = "オン";        else text6.Text = "オフ";
-				if (ts7.IsOn)   text7.Text = "オン";        else text7.Text = "オフ";
-				if (ts8.IsOn)   text8.Text = "オン";        else text8.Text = "オフ";
-				if (ts9.IsOn)   text9.Text = "オン";        else text9.Text = "オフ";
+				if (ts1.IsOn)   text1.Text = "オン";    else text1.Text = "オフ";
+				if (ts3.IsOn)   text3.Text = "オン";    else text3.Text = "オフ";
+				if (ts4.IsOn)   text4.Text = "オン";    else text4.Text = "オフ";
+				if (ts5.IsOn)   text5.Text = "オン";    else text5.Text = "オフ";
+				if (ts6.IsOn)   text6.Text = "オン";    else text6.Text = "オフ";
+				if (ts7.IsOn)   text7.Text = "オン";    else text7.Text = "オフ";
+				if (ts8.IsOn)   text8.Text = "オン";    else text8.Text = "オフ";
+				if (ts9.IsOn)   text9.Text = "オン";    else text9.Text = "オフ";
 				if (ts10.IsOn)  text10.Text = "オン";   else text10.Text = "オフ";
 				if (ts11.IsOn)  text11.Text = "オン";   else text11.Text = "オフ";
 				if (ts12.IsOn)  text12.Text = "オン";   else text12.Text = "オフ";
@@ -142,7 +160,7 @@ namespace FlushMouseUI3DLL {
 					if (selectedItem.Name == "Item1_1") bDisplayFocusWindowIME = true;
 					else if (selectedItem.Name == "Item1_2") bDisplayFocusWindowIME = false;
 					EnableDisableItems(sender, e);
-					UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY);
+					UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY, SETTINGSEX_RELOAD_GENERAL_REGISTRY, SETTINGSEX_GENERAL_bDisplayFocusWindowIME);
 					return;
 				}
 
@@ -150,9 +168,8 @@ namespace FlushMouseUI3DLL {
 				else if (selectedItem.Name == "Item2_2") dwDisplayIMEModeMethod = DisplayIMEModeMethod_ByWindow;
 				else if (selectedItem.Name == "Item2_3") dwDisplayIMEModeMethod = DisplayIMEModeMethod_RES_AND_Window;
 				EnableDisableItems(sender, e);
-				UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY);
-				UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR);
-			}
+				UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY, SETTINGSEX_RELOAD_MOUSECURSOR, SETTINGSEX_GENERAL_dwDisplayIMEModeMethod);
+			 }
 		}
 
 		private void SetToggleSwitch()
@@ -185,31 +202,32 @@ namespace FlushMouseUI3DLL {
 		{
 			if (m_Sentinel == false) return;
 			ToggleSwitch ts = sender as ToggleSwitch;
+			Int32 iItem = 0;
 			if (ts != null) {
 				if (ts.Name == "ts1") {
 					bDisplayIMEModeOnCursor = !bDisplayIMEModeOnCursor;
 					EnableDisableItems(sender, e);
-					UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR);
+					UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR, SETTINGSEX_RELOAD_GENERAL_REGISTRY, SETTINGSEX_GENERAL_bDisplayFocusWindowIME);
 					return;
 				}
 				else if (ts.Name == "ts3")
 				{
 					bDisplayIMEModeIMEOFF = !bDisplayIMEModeIMEOFF;
 					EnableDisableItems(sender, e);
-					UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR);
+					UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR, SETTINGSEX_RELOAD_GENERAL_REGISTRY, SETTINGSEX_GENERAL_bDisplayIMEModeIMEOFF);
 					return;
 				}
-				else if (ts.Name == "ts4") bOffChangedFocus = !bOffChangedFocus;
-				else if (ts.Name == "ts5") bForceHiragana = !bForceHiragana;
-				else if (ts.Name == "ts6") bDoModeDispByIMEKeyDown = !bDoModeDispByIMEKeyDown;
-				else if (ts.Name == "ts7") bDoModeDispByMouseBttnUp = !bDoModeDispByMouseBttnUp;
-				else if (ts.Name == "ts8") bDoModeDispByCtrlUp = !bDoModeDispByCtrlUp;
-				else if (ts.Name == "ts9") bDrawNearCaret = !bDrawNearCaret;
-				else if (ts.Name == "ts10") bSupportVirtualDesktop = !bSupportVirtualDesktop;
-				else if (ts.Name == "ts11") bIMEModeForced = !bIMEModeForced;
-				else if (ts.Name == "ts12") bEnableEPHelper = !bEnableEPHelper;
+				else if (ts.Name == "ts4") { bOffChangedFocus = !bOffChangedFocus;                 iItem = SETTINGSEX_GENERAL_bOffChangedFocus; }
+				else if (ts.Name == "ts5") { bForceHiragana = !bForceHiragana;                     iItem = SETTINGSEX_GENERAL_bForceHiragana; }
+				else if (ts.Name == "ts6") { bDoModeDispByIMEKeyDown = !bDoModeDispByIMEKeyDown;   iItem = SETTINGSEX_GENERAL_bDoModeDispByIMEKeyDown; }
+				else if (ts.Name == "ts7") { bDoModeDispByMouseBttnUp = !bDoModeDispByMouseBttnUp; iItem = SETTINGSEX_GENERAL_bDoModeDispByMouseBttnUp; }
+				else if (ts.Name == "ts8") { bDoModeDispByCtrlUp = !bDoModeDispByCtrlUp;           iItem = SETTINGSEX_GENERAL_bDoModeDispByCtrlUp; }
+				else if (ts.Name == "ts9") { bDrawNearCaret = !bDrawNearCaret;                     iItem = SETTINGSEX_GENERAL_bDrawNearCaret; }
+				else if (ts.Name == "ts10") { bSupportVirtualDesktop = !bSupportVirtualDesktop;    iItem = SETTINGSEX_GENERAL_bSupportVirtualDesktop; }
+				else if (ts.Name == "ts11") { bIMEModeForced = !bIMEModeForced;                    iItem = SETTINGSEX_GENERAL_bIMEModeForced; }
+				else if (ts.Name == "ts12") { bEnableEPHelper = !bEnableEPHelper;                  iItem = SETTINGSEX_GENERAL_bEnableEPHelper; }
 				EnableDisableItems(sender, e);
-				UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY);
+				UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY, SETTINGSEX_RELOAD_GENERAL_REGISTRY, iItem);
 			}
 		}
 
@@ -229,13 +247,14 @@ namespace FlushMouseUI3DLL {
 		{
 			if (m_Sentinel == false) return;
 			Slider sl = sender as Slider;
+			Int32 iItem = 0;
 			if (sl != null) {
-				if (sl.Name == "sl1")       iCursorSize = (Int32)sl.Value;
-				else if (sl.Name == "sl2")  dwDisplayModeTime = (Int32)(sl.Value * 10);
-				else if (sl.Name == "sl3")  dwAdditionalWaitTime = (Int32)(sl.Value * 10);
-				else if (sl.Name == "sl4")  dwWaitWaveTime = (Int32)(sl.Value * 10);
+				if (sl.Name == "sl1")       { iCursorSize = (Int32)sl.Value;                 iItem = SETTINGSEX_GENERAL_iCursorSize; }
+				else if (sl.Name == "sl2")  { dwDisplayModeTime = (Int32)(sl.Value * 10);    iItem = SETTINGSEX_GENERAL_dwDisplayModeTime; }
+				else if (sl.Name == "sl3")  { dwAdditionalWaitTime = (Int32)(sl.Value * 10); iItem = SETTINGSEX_GENERAL_dwAdditionalWaitTime; }
+				else if (sl.Name == "sl4")  { dwWaitWaveTime = (Int32)(sl.Value * 10);       iItem = SETTINGSEX_GENERAL_dwWaitWaveTime	; }
 				EnableDisableItems(sender, e);
-				UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY);
+				UpdateProfile(SETTINGSEX_SETTINGS_GENERAL_SETREGISTRY, SETTINGSEX_RELOAD_GENERAL_REGISTRY, iItem);
 			}
 		}
 	}

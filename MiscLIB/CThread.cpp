@@ -15,6 +15,12 @@
 #include "CThread.h"
 
 //
+// Define
+//
+#define SET_THREAD_SENTINEL(bSentinel, bValue) ((BOOL)InterlockedExchange(reinterpret_cast<volatile LONG*>(&(bSentinel)), static_cast<LONG>(bValue)) != 0)
+#define CHECK_THREAD_SENTINEL(bSentinel) ((BOOL)InterlockedCompareExchange(reinterpret_cast<volatile LONG*>(&(bSentinel)), 0, 0) != 0)
+
+//
 // CThread::
 //
 CThread::CThread()
@@ -23,7 +29,7 @@ CThread::CThread()
 	if (lpstThreadData) {
 		ZeroMemory(lpstThreadData, sizeof(THREAD_DATA));
 		lpstThreadData->lpstSA = new SECURITY_ATTRIBUTES();
-		if (lpstThreadData->lpstSA == NULL) {
+		if (!lpstThreadData->lpstSA) {
 			delete lpstThreadData;
 			lpstThreadData = NULL;
 			return;
@@ -40,9 +46,9 @@ CThread::CThread()
 CThread::CThread(const CThread& other)
 	: lpstThreadData(new THREAD_DATA())
 {
-	if (lpstThreadData != NULL && other.lpstThreadData != NULL) {
+	if (lpstThreadData && other.lpstThreadData) {
 		*lpstThreadData = *other.lpstThreadData;
-		if (other.lpstThreadData->lpstSA != NULL) {
+		if (other.lpstThreadData->lpstSA) {
 			lpstThreadData->lpstSA = new SECURITY_ATTRIBUTES();
 			if (lpstThreadData->lpstSA) {
 				*(lpstThreadData->lpstSA) = *(other.lpstThreadData->lpstSA);
@@ -54,14 +60,14 @@ CThread::CThread(const CThread& other)
 CThread& CThread::operator = (const CThread& other)
 {
 	if (this != &other) {
-		if (lpstThreadData != NULL) {
-			if (lpstThreadData->lpstSA != NULL) delete lpstThreadData->lpstSA;
+		if (lpstThreadData) {
+			if (lpstThreadData->lpstSA) delete lpstThreadData->lpstSA;
 			delete lpstThreadData;
 		}
 		lpstThreadData = new THREAD_DATA();
-		if (lpstThreadData != NULL && other.lpstThreadData != NULL) {
+		if (lpstThreadData && other.lpstThreadData) {
 			*lpstThreadData = *other.lpstThreadData;
-			if (other.lpstThreadData->lpstSA != NULL) {
+			if (other.lpstThreadData->lpstSA) {
 				lpstThreadData->lpstSA = new SECURITY_ATTRIBUTES();
 				if (lpstThreadData->lpstSA) {
 					*(lpstThreadData->lpstSA) = *(other.lpstThreadData->lpstSA);
@@ -76,7 +82,7 @@ CThread::~CThread()
 {
 	vUnregister();
 	if (lpstThreadData) {
-		if (lpstThreadData->lpstSA != NULL) delete lpstThreadData->lpstSA;
+		if (lpstThreadData->lpstSA) delete lpstThreadData->lpstSA;
 		delete lpstThreadData;
 	}
 	lpstThreadData = NULL;
@@ -87,14 +93,15 @@ CThread::~CThread()
 //
 BOOL 	CThread::bRegister(LPCTSTR lpszThreadName, DWORD dwThreadID, LPTHREAD_START_ROUTINE lpbCallbackRoutine, LPVOID lParamOption, DWORD dwSleepTime)
 {
-	if ((lpstThreadData == NULL) || (lpstThreadData->lpstSA == NULL))	return FALSE;
+	if (!lpstThreadData || !lpstThreadData->lpstSA)	return FALSE;
 	lpstThreadData->lpszThreadName = lpszThreadName;				lpstThreadData->dwThreadID = dwThreadID;
 	lpstThreadData->lpbCallbackRoutine = lpbCallbackRoutine;		lpstThreadData->lParamOption = lParamOption;
-	lpstThreadData->dwSleepTime = dwSleepTime;						lpstThreadData->bThreadSentinel = TRUE;
-	lpstThreadData->hEvent = CreateEvent(NULL, TRUE, FALSE, lpstThreadData->lpszThreadName);
-	if (lpstThreadData->hEvent == NULL) return FALSE;
+	lpstThreadData->dwSleepTime = dwSleepTime;
+	SET_THREAD_SENTINEL(lpstThreadData->bThreadSentinel, TRUE);
+	lpstThreadData->hEvent = CreateEvent(NULL, FALSE, FALSE, lpstThreadData->lpszThreadName);
+	if (!lpstThreadData->hEvent) return FALSE;
 
-	uintptr_t threadHandle = _beginthreadex(lpstThreadData->lpstSA, 0, &uThreadProc, lpstThreadData, CREATE_SUSPENDED, reinterpret_cast<unsigned int*>(&lpstThreadData->dwThreadID));
+	uintptr_t threadHandle = _beginthreadex(lpstThreadData->lpstSA, 0, &uThreadProc, lpstThreadData, 0, reinterpret_cast<unsigned int*>(&lpstThreadData->dwThreadID));
 	if (threadHandle == 0) {
 		CloseHandle(lpstThreadData->hEvent);
 		lpstThreadData->hEvent = NULL;
@@ -109,42 +116,26 @@ BOOL 	CThread::bRegister(LPCTSTR lpszThreadName, DWORD dwThreadID, LPTHREAD_STAR
 //
 BOOL 	CThread::bStart()
 {
-	if ((lpstThreadData == NULL) || (lpstThreadData->lpstSA == NULL) || (lpstThreadData->hThread == NULL) || (lpstThreadData->hEvent == NULL))	return FALSE;
-	lpstThreadData->bThreadSentinel = TRUE;
+	if (!lpstThreadData || !lpstThreadData->lpstSA || !lpstThreadData->hThread || !lpstThreadData->hEvent)	return FALSE;
+	SET_THREAD_SENTINEL(lpstThreadData->bThreadSentinel, TRUE);
+
 	DWORD	dwExitCode = 0;
-	if (GetExitCodeThread((HANDLE)lpstThreadData->hThread, &dwExitCode)) {
-		if (dwExitCode == STILL_ACTIVE) {
-			if (ResumeThread(lpstThreadData->hThread) != (DWORD)-1) {
-				if (SetEvent(lpstThreadData->hEvent)) {
-					return TRUE;
-				}
-			}
-		}
-		else {
-			vUnregister();
-			if (bRegister(lpstThreadData->lpszThreadName, lpstThreadData->dwThreadID,
-				lpstThreadData->lpbCallbackRoutine, lpstThreadData->lParamOption, lpstThreadData->dwSleepTime)) {
-				if (lpstThreadData->hThread != NULL && lpstThreadData->hEvent != NULL) {
-					lpstThreadData->bThreadSentinel = TRUE;
-					if (ResumeThread(lpstThreadData->hThread) != (DWORD)-1) {
-						if (SetEvent(lpstThreadData->hEvent)) {
-							return TRUE;
-						}
-					}
-				}
-			}
-		}
+	if (!GetExitCodeThread(lpstThreadData->hThread, &dwExitCode)) return FALSE;
+	if (dwExitCode != STILL_ACTIVE) {
+		vUnregister();
+		if (!bRegister(lpstThreadData->lpszThreadName, lpstThreadData->dwThreadID,
+			lpstThreadData->lpbCallbackRoutine, lpstThreadData->lParamOption, lpstThreadData->dwSleepTime)) return FALSE;
 	}
-	return FALSE;
+	return SetEvent(lpstThreadData->hEvent);
 }
 
 //
 // bCheckSentinel
 //
-BOOL	CThread::bCheckSentinel() const
+BOOL	CThread::bCheckSentinel()
 {
-	if ((lpstThreadData == NULL) || (lpstThreadData->lpstSA == NULL) || (lpstThreadData->hEvent == NULL) || (lpstThreadData->hThread == NULL))	return FALSE;
-	return lpstThreadData->bThreadSentinel;
+	if (!lpstThreadData || !lpstThreadData->lpstSA || !lpstThreadData->hEvent || !lpstThreadData->hThread)	return FALSE;
+	return CHECK_THREAD_SENTINEL(lpstThreadData->bThreadSentinel);
 }
 
 //
@@ -152,10 +143,9 @@ BOOL	CThread::bCheckSentinel() const
 //
 BOOL	CThread::bSetSentinel(BOOL bSentinel)
 {
-	if ((lpstThreadData == NULL) || (lpstThreadData->lpstSA == NULL) || (lpstThreadData->hEvent == NULL) || (lpstThreadData->hThread == NULL))	return FALSE;
-	BOOL	bRet = lpstThreadData->bThreadSentinel;
-	lpstThreadData->bThreadSentinel = bSentinel;
-	if (lpstThreadData->hEvent != NULL) SetEvent(lpstThreadData->hEvent);
+	if (!lpstThreadData || !lpstThreadData->lpstSA || !lpstThreadData->hEvent || !lpstThreadData->hThread)	return FALSE;
+	BOOL	bRet = SET_THREAD_SENTINEL(lpstThreadData->bThreadSentinel, bSentinel);
+	if (lpstThreadData->hEvent) SetEvent(lpstThreadData->hEvent);
 	return bRet;
 }
 
@@ -164,7 +154,7 @@ BOOL	CThread::bSetSentinel(BOOL bSentinel)
 //
 BOOL	CThread::bSetThreadPriority(int nPriority) const
 {
-	if ((lpstThreadData == NULL) || (lpstThreadData->lpstSA == NULL) || (lpstThreadData->hEvent == NULL) || (lpstThreadData->hThread == NULL))	return FALSE;
+	if (!lpstThreadData || !lpstThreadData->lpstSA || !lpstThreadData->hEvent || !lpstThreadData->hThread)	return FALSE;
 	if (SetThreadPriority(lpstThreadData->hThread, nPriority) != 0)	return TRUE;
 	return FALSE;
 }
@@ -174,7 +164,7 @@ BOOL	CThread::bSetThreadPriority(int nPriority) const
 //
 HANDLE	CThread::hGetHandle() const
 {
-	if (lpstThreadData != NULL)	return lpstThreadData->hThread;
+	if (lpstThreadData)	return lpstThreadData->hThread;
 	else return NULL;
 }
 
@@ -183,27 +173,28 @@ HANDLE	CThread::hGetHandle() const
 //
 VOID 	CThread::vUnregister()
 {
-#define	TIMEOUT	1000
-	if ((lpstThreadData == NULL) || (lpstThreadData->lpstSA == NULL) || (lpstThreadData->hEvent == NULL) || (lpstThreadData->hThread == NULL))	return;
-	lpstThreadData->bThreadSentinel = FALSE;
-	if (lpstThreadData->hEvent != NULL) SetEvent(lpstThreadData->hEvent);
+	if (!lpstThreadData || !lpstThreadData->lpstSA || !lpstThreadData->hEvent || !lpstThreadData->hThread)	return;
+	SET_THREAD_SENTINEL(lpstThreadData->bThreadSentinel, FALSE);
+	SetEvent(lpstThreadData->hEvent);
 
-	DWORD	dwExitCode = 0;
-	if (GetExitCodeThread(reinterpret_cast<HANDLE>(lpstThreadData->hThread), &dwExitCode)) {
-		if (dwExitCode == STILL_ACTIVE) {
-			ResumeThread(lpstThreadData->hThread);
-			DWORD	dwRet = WaitForSingleObject((HANDLE)lpstThreadData->hThread, TIMEOUT);
-			if (dwRet != WAIT_OBJECT_0) {
-#pragma warning(push)
-#pragma warning(disable : 6258)
-				TerminateThread(lpstThreadData->hThread, 2);
-#pragma warning(pop)
-			}
+	HANDLE hThread = lpstThreadData->hThread;
+	do {
+		DWORD dwWait = MsgWaitForMultipleObjectsEx(1, &hThread, INFINITE, QS_SENDMESSAGE, 0);
+		if (dwWait == WAIT_OBJECT_0) break;
+		if (dwWait == WAIT_OBJECT_0 + 1) {
+			MSG msg{};
+			PeekMessage(&msg, NULL, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+			continue;
 		}
-	}
-	if (lpstThreadData->hThread != NULL)	CloseHandle(lpstThreadData->hThread);
+		if (dwWait == WAIT_FAILED) {
+			WaitForSingleObject(hThread, INFINITE);
+			break;
+		}
+	} while (TRUE);
+
+	CloseHandle(lpstThreadData->hThread);
 	lpstThreadData->hThread = NULL;
-	if (lpstThreadData->hEvent != NULL)		CloseHandle(lpstThreadData->hEvent);
+	CloseHandle(lpstThreadData->hEvent);
 	lpstThreadData->hEvent = NULL;
 	return;
 }
@@ -214,37 +205,29 @@ VOID 	CThread::vUnregister()
 unsigned __stdcall	CThread::uThreadProc(void* pArguments)
 {
 	LPTHREAD_DATA lpstThreadData = reinterpret_cast<LPTHREAD_DATA>(pArguments);
-	if (!lpstThreadData) {
-		_endthreadex((unsigned)-3);
-		return (unsigned)-3;
-	}
-	
+	if (!lpstThreadData || !lpstThreadData->lpstSA || !lpstThreadData->hEvent) return (unsigned)-3;
+
+	BOOL bWorkSignaled = FALSE;
 	do {
-		if ((lpstThreadData->lpstSA != NULL) && (lpstThreadData->hEvent != NULL) && (lpstThreadData->hThread != NULL)) {
-			if (!lpstThreadData->bThreadSentinel) break;
-			DWORD	dwRet = WaitForSingleObject(lpstThreadData->hEvent, INFINITE);
-			(void)dwRet;
-			if (lpstThreadData->lpbCallbackRoutine) {
-				BOOL cbRet = lpstThreadData->lpbCallbackRoutine(lpstThreadData->lParamOption);
-				if (!cbRet) {
-					_endthreadex((unsigned)-1);
-					return (unsigned)-1;
-				}
-			}
-			if (!lpstThreadData->bThreadSentinel) break;
-			if (lpstThreadData->dwSleepTime != 0) SleepEx(lpstThreadData->dwSleepTime, TRUE);
-			if (SuspendThread(lpstThreadData->hThread) == (DWORD)-1) {
-				_endthreadex((unsigned)-2);
-				return (unsigned)-2;
-			}
+		if (!bWorkSignaled) {
+			DWORD dwRet = WaitForSingleObject(lpstThreadData->hEvent, INFINITE);
+			if (dwRet != WAIT_OBJECT_0) return (unsigned)-3;
 		}
-		else {
-			_endthreadex((unsigned)-3);
-			return (unsigned)-3;
+		bWorkSignaled = FALSE;
+		if (!CHECK_THREAD_SENTINEL(lpstThreadData->bThreadSentinel)) break;
+
+		if (lpstThreadData->lpbCallbackRoutine) {
+			BOOL cbRet = lpstThreadData->lpbCallbackRoutine(lpstThreadData->lParamOption);
+			if (!cbRet) return (unsigned)-1;
 		}
-		SleepEx(0, TRUE);
-	} while (lpstThreadData->bThreadSentinel);
-	_endthreadex(0);
+		if (!CHECK_THREAD_SENTINEL(lpstThreadData->bThreadSentinel)) break;
+
+		if (lpstThreadData->dwSleepTime != 0) {
+			DWORD dwRet = WaitForSingleObject(lpstThreadData->hEvent, lpstThreadData->dwSleepTime);
+			if (dwRet == WAIT_OBJECT_0) bWorkSignaled = TRUE;
+			else if (dwRet != WAIT_TIMEOUT) return (unsigned)-3;
+		}
+	} while (TRUE);
 	return 0;
 }
 

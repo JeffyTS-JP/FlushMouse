@@ -59,7 +59,6 @@ VOID		CIME::vIMEOpenCloseForced(HWND hWndObserved, DWORD dwIMEOpenClose)
 {
 	if (hWndObserved == NULL)	return;
 	vInvalidateIMEModeCache();
-	bEnumChildProcIMEOpenClose(hWndObserved, (LPARAM)dwIMEOpenClose);
 	EnumChildWindows(hWndObserved, &bEnumChildProcIMEOpenClose, (LPARAM)dwIMEOpenClose);
 	return;
 }
@@ -71,7 +70,6 @@ VOID		CIME::vIMEConvertModeChangeForced(HWND hWnd, DWORD dwConvertMode)
 {
 	if (hWnd == NULL)	return;
 	vInvalidateIMEModeCache();
-	bEnumChildProcIMEConvertMode(hWnd, (LPARAM)dwConvertMode);
 	EnumChildWindows(hWnd, &bEnumChildProcIMEConvertMode, (LPARAM)dwConvertMode);
 	return;
 }
@@ -225,7 +223,6 @@ BOOL		CIME::bIsIMEOpen(HWND hWndObserved)
 VOID		CIME::vActivateIME(HWND hWndObserved)
 {
 	if (!hWndObserved) return;
-	bEnumChildProcActivateIME(hWndObserved, NULL);
 	EnumChildWindows(hWndObserved, &bEnumChildProcActivateIME, NULL);
 }
 

@@ -9,6 +9,7 @@
   <ItemGroup>
     <Content Include="..\..\SetupProject-exe\CustomTheme.xml" />
     <Content Include="..\..\SetupProject-exe\_RtfLargeTheme.xml" />
+    <Content Include="_RtfLargeTheme.xml" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.BootstrapperApplications.wixext" Version="6.0.2" />

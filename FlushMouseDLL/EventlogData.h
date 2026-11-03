@@ -129,6 +129,51 @@
 #define TASKSCHEDULER_CATEGORY           ((DWORD)0x00000007L)
 
 //
+// MessageId: TASKSTRAY_CATEGORY
+//
+// MessageText:
+//
+// TaskTray Events
+//
+#define TASKSTRAY_CATEGORY               ((DWORD)0x00000008L)
+
+//
+// MessageId: FORCUSTIMER_CATEGORY
+//
+// MessageText:
+//
+// ForcusTimer Events
+//
+#define FORCUSTIMER_CATEGORY             ((DWORD)0x00000009L)
+
+//
+// MessageId: CHECKPROC_CATEGORY
+//
+// MessageText:
+//
+// CheckProc Events
+//
+#define CHECKPROC_CATEGORY               ((DWORD)0x0000000AL)
+
+//
+// MessageId: DRAWIMEMODE_CATEGORY
+//
+// MessageText:
+//
+// DrawIMEMode Events
+//
+#define DRAWIMEMODE_CATEGORY             ((DWORD)0x0000000BL)
+
+//
+// MessageId: CURSORWINDOW_CATEGORY
+//
+// MessageText:
+//
+// CursorWindow Events
+//
+#define CURSORWINDOW_CATEGORY            ((DWORD)0x0000000CL)
+
+//
 // Message definitions.
 //
 //

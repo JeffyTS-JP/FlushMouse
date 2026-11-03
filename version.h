@@ -9,11 +9,11 @@
 // #0000	2023/03/17  JeffyTS  	New edit.
 //
 
-#define MAJOR_VERSION				4
+#define MAJOR_VERSION				5
 #define MINOR_VERSION				0		
-#define BUILD_VERSION				4
-#define REVISION_VERSION		    6
-#define	VERSION				 "4.0.4.6"
+#define BUILD_VERSION				1
+#define REVISION_VERSION		    23
+#define	VERSION				 "5.0.1.23"
 
 #define FILE_VERSION_STRING		VALUE	"FileVersion",		VERSION
 #define PRODUCT_VERSION_STRING	VALUE	"ProductVersion",	VERSION

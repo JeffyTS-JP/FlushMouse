@@ -625,14 +625,14 @@ BOOL		CCursorWindow::bRegister(HINSTANCE hInstance, LPCTSTR szWindowClassName)
 #define		EX_WINDOWSTYLE	(WS_EX_LAYERED | WS_EX_NOACTIVATE)
 #define		WINDOWSTYLE		(WS_POPUP)
 	if (!bCreateWindowEx(
-		EX_WINDOWSTYLE,
-		NULL,
-		WINDOWSTYLE,
-		0, 0,
-		0, 0,
-		NULL,
-		NULL)
-		)	return FALSE;
+				EX_WINDOWSTYLE,
+				szWindowClassName,
+				WINDOWSTYLE,
+				0, 0,
+				0, 0,
+				NULL,
+				NULL)
+				)	return FALSE;
 
 
 	if (hGetHWND() == NULL)	return FALSE;

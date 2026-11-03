@@ -260,19 +260,20 @@ static ATOM MyRegisterClass(HINSTANCE hInstance)
 //
 static HWND InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
-#define		WINDOWSTYLE		WS_DISABLED
+#define		EX_WINDOWSTYLE	(WS_EX_TOOLWINDOW)
+#define		WINDOWSTYLE		(WS_POPUP)
 	HWND	hWnd = NULL;
 	hWnd = CreateWindowEx(
-		WS_EX_TOOLWINDOW,
-		CLASS_FLUSHMOUSE,
-		g_szWindowTitle,
-		WINDOWSTYLE,
-		0, 0,
-		0, 0,
-		NULL,
-		NULL,
-		hInstance,
-		NULL);
+				EX_WINDOWSTYLE,
+				CLASS_FLUSHMOUSE,
+				g_szWindowTitle,
+				WINDOWSTYLE,
+				0, 0,
+				0, 0,
+				NULL,
+				NULL,
+				hInstance,
+				NULL);
 	if (!hWnd) {
 		return NULL;
 	}
@@ -305,14 +306,17 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
 		HANDLE_MSG(hWnd, WM_EVENT_SYSTEM_FOREGROUNDEX, Cls_OnEventForegroundEx);
 		HANDLE_MSG(hWnd, WM_CHECKIMESTARTCONVEX, Cls_OnCheckIMEStartConvertingEx);
 		HANDLE_MSG(hWnd, WM_SYSKEYDOWNUPEX, Cls_OnSysKeyDownUpEx);
-		break;
+			break;
 
-	default:
-		if (TaskTray && (TaskTray->iCheckTaskTrayMessage(hWnd, message, wParam, lParam) == (-1))) {
-			bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-			PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
-		}
-		break;
+		default:
+			if (TaskTray) {
+				int iRet = TaskTray->iCheckTaskTrayMessage(hWnd, message, wParam, lParam);
+				if ((iRet == (-1)) || (iRet == 1)) {
+					bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, TASKSTRAY_CATEGORY);
+					PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+				}
+			}
+			break;
 	}
 	return DefWindowProc(hWnd, message, wParam, lParam);
 }
@@ -607,7 +611,6 @@ void Cls_OnLButtonDownEx(HWND hWnd, int x, int y, HWND hForeground)
 	UNREFERENCED_PARAMETER(hForeground);
 
 	if (!Profile || !Cursor)	return;
-
 	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
 	if (!lpAppRegData)	return;
 
@@ -662,20 +665,15 @@ void Cls_OnLButtonUpEx(HWND hWnd, int x, int y, HWND hForeground)
 			}
 		}
 	}
-	HWND	hWndObserved = NULL;
-	POINT	pt{};
-	if (lpAppRegData->bDoModeDispByMouseBttnUp && GetCursorPos(&pt)) {
-		if ((hWndObserved = WindowFromPoint(pt)) != NULL) {
-			if (Cursor->bStartIMECursorChangeThread(hWndObserved)) {
-				if (bCheckDrawIMEModeArea(hWndObserved) && (g_hMainWnd != hForeground)) {
-					if (Cursor->bStartDrawIMEModeThread(hWndObserved))	return;
-				}
-				else return;
-			}
+	HWND hWndObserved = hGetObservedWnd();
+	if (!hWndObserved)	return;
+	if (!Cursor->bStartIMECursorChangeThread(hWndObserved))	return;
+	if (lpAppRegData->bDoModeDispByMouseBttnUp) {
+		if (hWnd == hForeground)	return;
+		if (bCheckDrawIMEModeArea(hWndObserved)) {
+			if (!Cursor->bStartDrawIMEModeThread(hWndObserved))	return;
 		}
 	}
-	bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-	PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 	return;
 }
 
@@ -701,32 +699,18 @@ static void		Cls_OnInputLangChangeEx(HWND hWnd, UINT CodePage, HKL hkl)
 	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
 	if (!lpAppRegData)	return;
 
-	HWND	hForeWnd = NULL;
+	HWND	hForeground = NULL;
 	HKL		hNewHKL = NULL;
 	HKL		hPreviousHKL = NULL;
-	if ((hForeWnd = GetForegroundWindow()) != NULL) {
+	if ((hForeground = GetForegroundWindow()) != NULL) {
 		if ((bCheckExistingJPIME() && lpAppRegData->bEnableEPHelper)) {
 			if (hkl == US_ENG) {
-				bForExplorerPatcherSWS(hForeWnd, TRUE, TRUE, &hNewHKL, &hPreviousHKL);
+				bForExplorerPatcherSWS(hForeground, TRUE, TRUE, &hNewHKL, &hPreviousHKL);
 			}
 		}
-		HWND	hWndObserved = hForeWnd;
-		POINT	pt{};
-		if (lpAppRegData->bDoModeDispByMouseBttnUp && GetCursorPos(&pt)) {
-			if (!lpAppRegData->bDisplayFocusWindowIME) {
-				if ((hWndObserved = WindowFromPoint(pt)) == NULL)	return;
-			}
-			if (Cursor->bStartIMECursorChangeThread(hWndObserved)) {
-				if (lpAppRegData->bDoModeDispByIMEKeyDown) {
-					if (bCheckDrawIMEModeArea(hWndObserved)) {
-						if (Cursor->bStartDrawIMEModeThread(hWndObserved))	return;
-					}
-					else return;
-				}
-			}
-		}
-		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-		PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+		HWND hWndObserved = hGetObservedWnd();
+		if (!hWndObserved)	return;
+		if (!Cursor->bStartIMECursorChangeThread(hWndObserved))	return;
 	}
 }
 
@@ -763,7 +747,12 @@ static void		Cls_OnEventForegroundEx(HWND hWnd, DWORD dwEvent, HWND hForeWnd)
 		return;
 	}
 	if (lpAppRegData->bOffChangedFocus) {
-		if (Cime)	Cime->vIMEOpenCloseForced(hForeWnd, IMECLOSE);
+		if (Cime) {
+			Cime->vIMEOpenCloseForced(hForeWnd, IMEOPEN);
+			SleepEx(10, FALSE);
+			Cime->vIMEConvertModeChangeForced(hForeWnd, IMEOFF);
+			Cime->vIMEOpenCloseForced(hForeWnd, IMECLOSE);
+		}
 	}
 	if (CursorInfo.flags != CURSOR_SHOWING)	return;
 	HWND hWndObserved = hGetObservedWnd();
@@ -773,15 +762,15 @@ static void		Cls_OnEventForegroundEx(HWND hWnd, DWORD dwEvent, HWND hForeWnd)
 	if (Cursor->bStartIMECursorChangeThreadWait(hWndObserved, WAITTIME)) {
 		if (lpAppRegData->bDoModeDispByMouseBttnUp) {
 			if (!bCheckDrawIMEModeArea(hWndObserved))	return;
+			if (hWnd == hForeWnd)	return;
 			if (Cursor->bStartDrawIMEModeThreadWait(hForeWnd, (lpAppRegData->dwAdditionalWaitTime + DELAYTIME))) {
 				return;
 			}
 		}
+		else return;
 	}
 #undef	DELAYTIME
 #undef	WAITTIME
-	bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-	PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 	return;
 }
 
@@ -842,8 +831,6 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 				if (GetCursorPos(&pt)) {
 					if (lpAppRegData->bDoModeDispByCtrlUp) {
 						if (!Cursor->bStartDrawIMEModeThreadWait(WindowFromPoint(pt), lpAppRegData->dwWaitWaveTime)) {
-							bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-							PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 							return;
 						}
 					}
@@ -864,8 +851,7 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 				if (bIMEInConverting)	return;
 				if (!(hWndObserved = hGetObservedWnd()))	return;
 				if (!Cursor->bStartIMECursorChangeThread(hWndObserved)) {
-					bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-					PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+					return;
 				}
 				return;
 			case KEY_F5:					// F5				(0x74)
@@ -908,10 +894,6 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 						}
 						bIMEInConverting = FALSE;
 					}
-				}
-				if (lpAppRegData->bForceHiragana && (dwBeforeIMEMode != IMEOFF)) {
-					Cime->vIMEConvertModeChangeForced(hForeWnd, ZENHIRA_IMEON);
-					bIMEInConverting = FALSE;
 				}
 				break;
 			case KEY_IME_OFF:				// IME OFF					(0x1a)
@@ -991,10 +973,6 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 						bIMEInConverting = FALSE;
 					}
 				}
-				if (lpAppRegData->bForceHiragana && (dwBeforeIMEMode != IMEOFF)) {
-					Cime->vIMEConvertModeChangeForced(hForeWnd, ZENHIRA_IMEON);
-					bIMEInConverting = FALSE;
-				}
 				break;
 			case KEY_OEM_IME_ON:			// JP(IME/ENG) IME ON		(0xf4)
 				if ((lpAppRegData->bEnableEPHelper || lpAppRegData->bIMEModeForced)) {
@@ -1032,10 +1010,6 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 						}
 						bIMEInConverting = FALSE;
 					}
-				}
-				if (lpAppRegData->bForceHiragana && (dwBeforeIMEMode != IMEOFF)) {
-					Cime->vIMEConvertModeChangeForced(hForeWnd, ZENHIRA_IMEON);
-					bIMEInConverting = FALSE;
 				}
 				break;
 			case KEY_OEM_BACKTAB:			// OEM Alt+カタカナ/ひらがな	(0xf5)
@@ -1103,8 +1077,6 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 									case KEY_F8:
 										if ((dwBeforeIMEMode == IMEOFF) || (dwBeforeIMEMode == ZENEISU_IMEON) || (dwBeforeIMEMode == HANEISU_IMEON)) {
 											Cime->vIMEConvertModeChangeForced(hForeWnd, HANEISU_IMEON);
-											//SleepEx(10, FALSE);
-											//Cime->vIMEOpenCloseForced(hForeWnd, IMECLOSE);
 										}
 										else {
 											Cime->vIMEConvertModeChangeForced(hForeWnd, HANKANA_IMEON);
@@ -1149,7 +1121,7 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 						}
 					}
 				}
-				if (lpAppRegData->bForceHiragana && (dwBeforeIMEMode != IMEOFF)) {
+				if (lpAppRegData->bForceHiragana) {
 					Cime->vIMEConvertModeChangeForced(hForeWnd, ZENHIRA_IMEON);
 				}
 				break;
@@ -1183,12 +1155,6 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 						Cime->vIMEOpenCloseForced(hForeWnd, IMEOPEN);
 						SleepEx(10, FALSE);
 						Cime->vIMEOpenCloseForced(hForeWnd, IMECLOSE);
-						bIMEInConverting = FALSE;
-					}
-				}
-				if ((GetKeyState(VK_SHIFT) & 0x8000) || (GetKeyState(VK_LSHIFT) & 0x8000) || (GetKeyState(VK_RSHIFT) & 0x8000)) {
-					if (lpAppRegData->bForceHiragana && (dwBeforeIMEMode != IMEOFF)) {
-						Cime->vIMEConvertModeChangeForced(hForeWnd, ZENHIRA_IMEON);
 						bIMEInConverting = FALSE;
 					}
 				}
@@ -1248,13 +1214,7 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 					}
 				}
 				if (lpAppRegData->bForceHiragana) {
-					Cime->vIMEOpenCloseForced(hForeWnd, IMECLOSE);
-					SleepEx(10, FALSE);
 					Cime->vIMEConvertModeChangeForced(hForeWnd, ZENHIRA_IMEON);
-					SleepEx(100, FALSE);
-					SetForegroundWindow(hWnd);
-					PostMessage(hWnd, WM_SYSKEYDOWNUPEX, KEY_OEM_COPY, (0x00000000));
-					SetForegroundWindow(hForeWnd);
 					bIMEInConverting = FALSE;
 				}
 				break;
@@ -1299,15 +1259,12 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 	if (lpAppRegData->bDoModeDispByIMEKeyDown) {
 		if (!bIMEInConverting) {
 			if (!Cursor->bStartDrawIMEModeThreadWait(hWndObserved, lpAppRegData->dwAdditionalWaitTime)) {
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-				PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 				return;
 			}
 		}
 	}
 	if (!Cursor->bStartIMECursorChangeThread(hWndObserved)) {
-		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-		PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+		return;
 	}
 	return;
 }
@@ -1339,7 +1296,11 @@ BOOL		bStartThreadHookTimer(HWND hWnd)
 			if ((dwErr == ERROR_MOD_NOT_FOUND) || (dwErr == ERROR_SHARING_VIOLATION) || (dwErr == ERROR_ENVVAR_NOT_FOUND)) {
 				Sleep(3000);
 				if (!FlushMouseHook || !FlushMouseHook->bHookSet(hWnd, FLUSHMOUSE_DLL, FLUSHMOUSE32_EXE)) {
-					if (FlushMouseHook) { delete FlushMouseHook; FlushMouseHook = NULL; }
+					if (FlushMouseHook) {
+						CFlushMouseHook* pHook = FlushMouseHook;
+						FlushMouseHook = NULL;
+						delete pHook;
+					}
 					bReportEvent(MSG_THREAD_HOOK_TIMER_START_FAILED, APPLICATION_CATEGORY);
 					vMessageBox(hWnd, IDS_NOTREGISTERHOOK, MessageBoxTYPE, __func__, __LINE__);
 					PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
@@ -1410,8 +1371,9 @@ VOID	vStopThreadHookTimer(HWND hWnd)
 		}
 	}
 	if (FlushMouseHook != NULL) {
-		delete FlushMouseHook;
+		CFlushMouseHook* pHook = FlushMouseHook;
 		FlushMouseHook = NULL;
+		delete pHook;
 	}
 	Sleep(1000);
 	if (Cursor)	Cursor->vStopIMECursorChangeThread();
@@ -1442,7 +1404,7 @@ static VOID CALLBACK vCheckFocusTimerProc(HWND hWnd, UINT uMsg, UINT uTimerID, D
 		HWND hWndObserved = hGetObservedWnd();
 		if (hWndObserved) {
 			if (!Cursor->bStartIMECursorChangeThreadTimer(hWndObserved)) {
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
+				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, FORCUSTIMER_CATEGORY);
 				PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 			}
 		}
@@ -1501,7 +1463,7 @@ static DWORD WINAPI CheckProcWorker(LPVOID lpParameter)
 
 	if (!bNotInTaskBarCached(_hWndFlushMouse) || !bNotInTaskBarCached(_hWndCursor) 
 		|| !bNotInTaskBarCached(_hWndCaret) || !bNotInTaskBarCached(_hWndMouse)) {
-		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
+		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, CHECKPROC_CATEGORY);
 		if (IsWindow(_hWnd)) PostMessage(_hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 	}
 	if (bFlushMouseCSInitialized) LeaveCriticalSection(&FlushMouseProcGlobalsCS);

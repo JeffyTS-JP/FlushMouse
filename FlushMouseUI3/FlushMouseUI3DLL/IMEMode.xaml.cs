@@ -26,9 +26,9 @@ namespace FlushMouseUI3DLL {
 		public static Int32 iModeMouseSize { get; set; }
 		public static Int32 iModeCaretSize { get; set; }
 		public static Int32 iModeByWndSize { get; set; }
-		public static Int32 iIMEModeDistance { get; set; }
 		public static Int32 iModeMouseDistanceX { get; set; }
 		public static Int32 iModeCaretDistanceX { get; set; }
+		public static Int32 iIMEModeDistance { get; set; }
 
 		public static String szNearDrawMouseIMEOFFChar { get; set; }
 		public static String szNearDrawMouseHANEISU_IMEONChar { get; set; }
@@ -81,6 +81,54 @@ namespace FlushMouseUI3DLL {
 		internal const String ComboItem2 = "Meiryo UI";
 		internal const String ComboItem3 = "MS Gothic";
 		internal const String ComboItem4 = "Consolas";
+
+		internal const Int32 SETTINGSEX_IMEMODE_iModeMouseSize = 2101;
+		internal const Int32 SETTINGSEX_IMEMODE_iModeMouseDistanceX = 2102;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseFont = 2103;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseIMEOFFColor = 2104;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseHANEISU_IMEONColor = 2105;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseHANKANA_IMEONColor = 2106;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseZENEISU_IMEONColor = 2107;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseZENHIRA_IMEONColor = 2108;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseZENKANA_IMEONColor = 2109;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseIMEOFFChar = 2110;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseHANEISU_IMEONChar = 2111;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseHANKANA_IMEONChar = 2112;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseZENEISU_IMEONChar = 2113;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseZENHIRA_IMEONChar = 2114;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseZENKANA_IMEONChar = 2115;
+		
+		internal const Int32 SETTINGSEX_IMEMODE_iModeCaretSize = 2201;
+		internal const Int32 SETTINGSEX_IMEMODE_iModeCaretDistanceX = 2202;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretFont = 2203;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawCaretIMEOFFColor = 2204;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawCaretHANEISU_IMEONColor = 2205;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawCaretHANKANA_IMEONColor = 2206;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawCaretZENEISU_IMEONColor = 2207;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawCaretZENHIRA_IMEONColor = 2208;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawCaretZENKANA_IMEONColor = 2209;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretIMEOFFChar = 2210;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretHANEISU_IMEONChar = 2211;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretHANKANA_IMEONChar = 2212;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretZENEISU_IMEONChar = 2213;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretZENHIRA_IMEONChar = 2214;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawCaretZENKANA_IMEONChar = 2215;
+
+		internal const Int32 SETTINGSEX_IMEMODE_iModeByWndSize = 2301;
+		internal const Int32 SETTINGSEX_IMEMODE_iIMEModeDistance = 2302;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndFont = 2303;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseByWndIMEOFFColor = 2304;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseByWndHANEISU_IMEONColor = 2305;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseByWndHANKANA_IMEONColor = 2306;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseByWndZENEISU_IMEONColor = 2307;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseByWndZENHIRA_IMEONColor = 2308;
+		internal const Int32 SETTINGSEX_IMEMODE_dwNearDrawMouseByWndZENKANA_IMEONColor = 2309;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndIMEOFFChar = 2310;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndHANEISU_IMEONChar = 2311;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndHANKANA_IMEONChar = 2312;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndZENEISU_IMEONChar = 2313;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndZENHIRA_IMEONChar = 2314;
+		internal const Int32 SETTINGSEX_IMEMODE_szNearDrawMouseByWndZENKANA_IMEONChar = 2315;
 	}
 
 	public sealed partial class IMEMode : Page
@@ -199,15 +247,16 @@ namespace FlushMouseUI3DLL {
 		{
 			if (m_Sentinel == false) return;
 			Slider sl = sender as Slider;
+			Int32 iItem = 0;
 			if (sl != null) {
-				if (sl.Name == "sl1")           iModeMouseSize = (Int32)sl.Value;
-				else if (sl.Name == "sl2")      iModeMouseDistanceX = (Int32)sl.Value;
-				else if (sl.Name == "sl3")      iModeCaretSize = (Int32)sl.Value;
-				else if (sl.Name == "sl4")      iModeCaretDistanceX = (Int32)sl.Value;
-				else if (sl.Name == "sl5")      iModeByWndSize = (Int32)sl.Value;
-				else if (sl.Name == "sl6")      iIMEModeDistance = (Int32)sl.Value + 8;
+				if (sl.Name == "sl1")           { iModeMouseSize = (Int32)sl.Value;       iItem = SETTINGSEX_IMEMODE_iModeMouseSize; }
+				else if (sl.Name == "sl2")      { iModeMouseDistanceX = (Int32)sl.Value;  iItem = SETTINGSEX_IMEMODE_iModeMouseDistanceX; }
+				else if (sl.Name == "sl3")      { iModeCaretSize = (Int32)sl.Value;       iItem = SETTINGSEX_IMEMODE_iModeCaretSize; }
+				else if (sl.Name == "sl4")      { iModeCaretDistanceX = (Int32)sl.Value;  iItem = SETTINGSEX_IMEMODE_iModeCaretDistanceX; }
+				else if (sl.Name == "sl5")      { iModeByWndSize = (Int32)sl.Value;       iItem = SETTINGSEX_IMEMODE_iModeByWndSize; }
+				else if (sl.Name == "sl6")      { iIMEModeDistance = (Int32)sl.Value + 8; iItem = SETTINGSEX_IMEMODE_iIMEModeDistance; }
 				EnableDisableItems(sender, e);
-				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY);
+				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY, SETTINGSEX_RELOAD_IMEMODE_REGISTRY, iItem);
 			}
 		}
 
@@ -244,21 +293,24 @@ namespace FlushMouseUI3DLL {
 		{
 			if (m_Sentinel == false) return;
 			ComboBox combo = sender as ComboBox;
+			Int32 iItem = 0;
 			if (combo != null) {
 				if (combo.Name == "Combo1") {
 					if (combo.SelectedItem != null) szNearDrawMouseFont = combo.SelectedItem.ToString();
 					else combo.SelectedItem = szNearDrawMouseFont;
+					iItem = SETTINGSEX_IMEMODE_szNearDrawMouseFont;
 				}
 				else if (combo.Name == "Combo2") {
 					if (combo.SelectedItem != null) szNearDrawCaretFont = combo.SelectedItem.ToString();
 					else combo.SelectedItem = szNearDrawCaretFont;
+					iItem = SETTINGSEX_IMEMODE_szNearDrawCaretFont;
 				}
 				else if (combo.Name == "Combo3") {
 					if (combo.SelectedItem != null) szNearDrawMouseByWndFont = combo.SelectedItem.ToString();
 					else combo.SelectedItem = szNearDrawMouseByWndFont;
+					iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndFont;
 				}
-				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY);
-				UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR);
+				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY,SETTINGSEX_RELOAD_MOUSECURSOR, iItem);
 				SetColorButton();
 				SetTextBox();
 				EnableDisableItems(sender, e);
@@ -314,30 +366,30 @@ namespace FlushMouseUI3DLL {
 			if (m_Sentinel == false) return;
 			if (e == null) { }
 			TextBox tb = sender as TextBox;
+			Int32 iItem = 0;
 			if (tb != null) {
 				string _text = CheckStrings(tb.Text);
 				tb.Text = _text;
-				if (tb == tb1_1)        szNearDrawMouseIMEOFFChar = _text;
-				else if (tb == tb1_2)   szNearDrawMouseZENHIRA_IMEONChar = _text;
-				else if (tb == tb1_3)   szNearDrawMouseZENKANA_IMEONChar = _text;
-				else if (tb == tb1_4)   szNearDrawMouseZENEISU_IMEONChar = _text;
-				else if (tb == tb1_5)   szNearDrawMouseHANKANA_IMEONChar = _text;
-				else if (tb == tb1_6)   szNearDrawMouseHANEISU_IMEONChar = _text;
-				else if (tb == tb2_1)   szNearDrawCaretIMEOFFChar = _text;
-				else if (tb == tb2_2)   szNearDrawCaretZENHIRA_IMEONChar = _text;
-				else if (tb == tb2_3)   szNearDrawCaretZENKANA_IMEONChar = _text;
-				else if (tb == tb2_4)   szNearDrawCaretZENEISU_IMEONChar = _text;
-				else if (tb == tb2_5)   szNearDrawCaretHANKANA_IMEONChar = _text;
-				else if (tb == tb2_6)   szNearDrawCaretHANEISU_IMEONChar = _text;
-				else if (tb == tb3_1)   szNearDrawMouseByWndIMEOFFChar = _text;
-				else if (tb == tb3_2)   szNearDrawMouseByWndZENHIRA_IMEONChar = _text;
-				else if (tb == tb3_3)   szNearDrawMouseByWndZENKANA_IMEONChar = _text;
-				else if (tb == tb3_4)   szNearDrawMouseByWndZENEISU_IMEONChar = _text;
-				else if (tb == tb3_5)   szNearDrawMouseByWndHANKANA_IMEONChar = _text;
-				else if (tb == tb3_6)   szNearDrawMouseByWndHANEISU_IMEONChar = _text;
+				if (tb == tb1_1)        { szNearDrawMouseIMEOFFChar = _text;             iItem = SETTINGSEX_IMEMODE_szNearDrawMouseIMEOFFChar; }
+				else if (tb == tb1_2)   { szNearDrawMouseZENHIRA_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawMouseZENHIRA_IMEONChar; }
+				else if (tb == tb1_3)   { szNearDrawMouseZENKANA_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawMouseZENKANA_IMEONChar; }
+				else if (tb == tb1_4)   { szNearDrawMouseZENEISU_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawMouseZENEISU_IMEONChar; }
+				else if (tb == tb1_5)   { szNearDrawMouseHANKANA_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawMouseHANKANA_IMEONChar; }
+				else if (tb == tb1_6)   { szNearDrawMouseHANEISU_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawMouseHANEISU_IMEONChar; }
+				else if (tb == tb2_1)   { szNearDrawCaretIMEOFFChar = _text;             iItem = SETTINGSEX_IMEMODE_szNearDrawCaretIMEOFFChar; }
+				else if (tb == tb2_2)   { szNearDrawCaretZENHIRA_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawCaretZENHIRA_IMEONChar; }
+				else if (tb == tb2_3)   { szNearDrawCaretZENKANA_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawCaretZENKANA_IMEONChar; }
+				else if (tb == tb2_4)   { szNearDrawCaretZENEISU_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawCaretZENEISU_IMEONChar; }
+				else if (tb == tb2_5)   { szNearDrawCaretHANKANA_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawCaretHANKANA_IMEONChar; }
+				else if (tb == tb2_6)   { szNearDrawCaretHANEISU_IMEONChar = _text;      iItem = SETTINGSEX_IMEMODE_szNearDrawCaretHANEISU_IMEONChar; }
+				else if (tb == tb3_1)   { szNearDrawMouseByWndIMEOFFChar = _text;        iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndIMEOFFChar; }
+				else if (tb == tb3_2)   { szNearDrawMouseByWndZENHIRA_IMEONChar = _text; iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndZENHIRA_IMEONChar; }
+				else if (tb == tb3_3)   { szNearDrawMouseByWndZENKANA_IMEONChar = _text; iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndZENKANA_IMEONChar; }
+				else if (tb == tb3_4)   { szNearDrawMouseByWndZENEISU_IMEONChar = _text; iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndZENEISU_IMEONChar; }
+				else if (tb == tb3_5)   { szNearDrawMouseByWndHANKANA_IMEONChar = _text; iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndHANKANA_IMEONChar; }
+				else if (tb == tb3_6)   { szNearDrawMouseByWndHANEISU_IMEONChar = _text; iItem = SETTINGSEX_IMEMODE_szNearDrawMouseByWndHANEISU_IMEONChar; }
 
-				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY);
-				UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR);
+				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY, SETTINGSEX_RELOAD_IMEMODE_REGISTRY, iItem);
 				SetColorButton();
 			}
 		}
@@ -423,6 +475,7 @@ namespace FlushMouseUI3DLL {
 			if (m_Sentinel == false) return;
 			if (e == null) { }
 			Button btn = sender as Button;
+			Int32 iItem = 0;
 			if (btn != null) {
 				if (btn.Name == "Button1_1")      OpenColorPicker(sender, dwNearDrawMouseIMEOFFColor, ColorPicker1_1);
 				else if (btn.Name == "Button1_2") OpenColorPicker(sender, dwNearDrawMouseZENHIRA_IMEONColor, ColorPicker1_2);
@@ -442,45 +495,44 @@ namespace FlushMouseUI3DLL {
 				else if (btn.Name == "Button3_4") OpenColorPicker(sender, dwNearDrawMouseByWndZENEISU_IMEONColor, ColorPicker3_4);
 				else if (btn.Name == "Button3_5") OpenColorPicker(sender, dwNearDrawMouseByWndHANKANA_IMEONColor, ColorPicker3_5);
 				else if (btn.Name == "Button3_6") OpenColorPicker(sender, dwNearDrawMouseByWndHANEISU_IMEONColor, ColorPicker3_6);
-				else if (btn.Name == "CP_Button1_1_1")  dwNearDrawMouseIMEOFFColor = CloseColorPicker(Flyout1_1, Button1_1, dwNearDrawMouseIMEOFFColor, ColorPicker1_1);
+				else if (btn.Name == "CP_Button1_1_1") { dwNearDrawMouseIMEOFFColor = CloseColorPicker(Flyout1_1, Button1_1, dwNearDrawMouseIMEOFFColor, ColorPicker1_1); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseIMEOFFColor; }
 				else if (btn.Name == "CP_Button1_1_2") Flyout1_1.Hide();
-				else if (btn.Name == "CP_Button1_2_1") dwNearDrawMouseZENHIRA_IMEONColor = CloseColorPicker(Flyout1_2, Button1_2, dwNearDrawMouseZENHIRA_IMEONColor, ColorPicker1_2);
+				else if (btn.Name == "CP_Button1_2_1") { dwNearDrawMouseZENHIRA_IMEONColor = CloseColorPicker(Flyout1_2, Button1_2, dwNearDrawMouseZENHIRA_IMEONColor, ColorPicker1_2); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseZENHIRA_IMEONColor; }
 				else if (btn.Name == "CP_Button1_2_2") Flyout1_2.Hide();
-				else if (btn.Name == "CP_Button1_3_1") dwNearDrawMouseZENKANA_IMEONColor = CloseColorPicker(Flyout1_3, Button1_3, dwNearDrawMouseZENKANA_IMEONColor, ColorPicker1_3);
+				else if (btn.Name == "CP_Button1_3_1") { dwNearDrawMouseZENKANA_IMEONColor = CloseColorPicker(Flyout1_3, Button1_3, dwNearDrawMouseZENKANA_IMEONColor, ColorPicker1_3); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseZENKANA_IMEONColor; }
 				else if (btn.Name == "CP_Button1_3_2") Flyout1_3.Hide();
-				else if (btn.Name == "CP_Button1_4_1") dwNearDrawMouseZENEISU_IMEONColor = CloseColorPicker(Flyout1_4, Button1_4, dwNearDrawMouseZENEISU_IMEONColor, ColorPicker1_4);
+				else if (btn.Name == "CP_Button1_4_1") { dwNearDrawMouseZENEISU_IMEONColor = CloseColorPicker(Flyout1_4, Button1_4, dwNearDrawMouseZENEISU_IMEONColor, ColorPicker1_4); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseZENEISU_IMEONColor; }
 				else if (btn.Name == "CP_Button1_4_2") Flyout1_4.Hide();
-				else if (btn.Name == "CP_Button1_5_1") dwNearDrawMouseHANKANA_IMEONColor = CloseColorPicker(Flyout1_5, Button1_5, dwNearDrawMouseHANKANA_IMEONColor, ColorPicker1_5);
+				else if (btn.Name == "CP_Button1_5_1") { dwNearDrawMouseHANKANA_IMEONColor = CloseColorPicker(Flyout1_5, Button1_5, dwNearDrawMouseHANKANA_IMEONColor, ColorPicker1_5); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseHANKANA_IMEONColor; }
 				else if (btn.Name == "CP_Button1_5_2") Flyout1_5.Hide();
-				else if (btn.Name == "CP_Button1_6_1") dwNearDrawMouseHANEISU_IMEONColor = CloseColorPicker(Flyout1_6, Button1_6, dwNearDrawMouseHANEISU_IMEONColor, ColorPicker1_6);
+				else if (btn.Name == "CP_Button1_6_1") { dwNearDrawMouseHANEISU_IMEONColor = CloseColorPicker(Flyout1_6, Button1_6, dwNearDrawMouseHANEISU_IMEONColor, ColorPicker1_6); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseHANEISU_IMEONColor; }
 				else if (btn.Name == "CP_Button1_6_2") Flyout1_6.Hide();
-				else if (btn.Name == "CP_Button2_1_1") dwNearDrawCaretIMEOFFColor = CloseColorPicker(Flyout2_1, Button2_1, dwNearDrawCaretIMEOFFColor, ColorPicker2_1);
+				else if (btn.Name == "CP_Button2_1_1") { dwNearDrawCaretIMEOFFColor = CloseColorPicker(Flyout2_1, Button2_1, dwNearDrawCaretIMEOFFColor, ColorPicker2_1); iItem = SETTINGSEX_IMEMODE_dwNearDrawCaretIMEOFFColor; }
 				else if (btn.Name == "CP_Button2_1_2") Flyout2_1.Hide();
-				else if (btn.Name == "CP_Button2_2_1") dwNearDrawCaretZENHIRA_IMEONColor = CloseColorPicker(Flyout2_2, Button2_2, dwNearDrawCaretZENHIRA_IMEONColor, ColorPicker2_2);
+				else if (btn.Name == "CP_Button2_2_1") { dwNearDrawCaretZENHIRA_IMEONColor = CloseColorPicker(Flyout2_2, Button2_2, dwNearDrawCaretZENHIRA_IMEONColor, ColorPicker2_2); iItem = SETTINGSEX_IMEMODE_dwNearDrawCaretZENHIRA_IMEONColor; }
 				else if (btn.Name == "CP_Button2_2_2") Flyout2_2.Hide();
-				else if (btn.Name == "CP_Button2_3_1") dwNearDrawCaretZENKANA_IMEONColor = CloseColorPicker(Flyout2_3, Button2_3, dwNearDrawCaretZENKANA_IMEONColor, ColorPicker2_3);
+				else if (btn.Name == "CP_Button2_3_1") { dwNearDrawCaretZENKANA_IMEONColor = CloseColorPicker(Flyout2_3, Button2_3, dwNearDrawCaretZENKANA_IMEONColor, ColorPicker2_3); iItem = SETTINGSEX_IMEMODE_dwNearDrawCaretZENKANA_IMEONColor; }
 				else if (btn.Name == "CP_Button2_3_2") Flyout2_3.Hide();
-				else if (btn.Name == "CP_Button2_4_1") dwNearDrawCaretZENEISU_IMEONColor = CloseColorPicker(Flyout2_4, Button2_4, dwNearDrawCaretZENEISU_IMEONColor, ColorPicker2_4);
+				else if (btn.Name == "CP_Button2_4_1") { dwNearDrawCaretZENEISU_IMEONColor = CloseColorPicker(Flyout2_4, Button2_4, dwNearDrawCaretZENEISU_IMEONColor, ColorPicker2_4); iItem = SETTINGSEX_IMEMODE_dwNearDrawCaretZENEISU_IMEONColor; }
 				else if (btn.Name == "CP_Button2_4_2") Flyout2_4.Hide();
-				else if (btn.Name == "CP_Button2_5_1") dwNearDrawCaretHANKANA_IMEONColor = CloseColorPicker(Flyout2_5, Button2_5, dwNearDrawCaretHANKANA_IMEONColor, ColorPicker2_5);
+				else if (btn.Name == "CP_Button2_5_1") { dwNearDrawCaretHANKANA_IMEONColor = CloseColorPicker(Flyout2_5, Button2_5, dwNearDrawCaretHANKANA_IMEONColor, ColorPicker2_5); iItem = SETTINGSEX_IMEMODE_dwNearDrawCaretHANKANA_IMEONColor; }
 				else if (btn.Name == "CP_Button2_5_2") Flyout2_5.Hide();
-				else if (btn.Name == "CP_Button2_6_1") dwNearDrawCaretHANEISU_IMEONColor = CloseColorPicker(Flyout2_6, Button2_6, dwNearDrawCaretHANEISU_IMEONColor, ColorPicker2_6);
+				else if (btn.Name == "CP_Button2_6_1") { dwNearDrawCaretHANEISU_IMEONColor = CloseColorPicker(Flyout2_6, Button2_6, dwNearDrawCaretHANEISU_IMEONColor, ColorPicker2_6); iItem = SETTINGSEX_IMEMODE_dwNearDrawCaretHANEISU_IMEONColor; }
 				else if (btn.Name == "CP_Button2_6_2") Flyout2_6.Hide();
-				else if (btn.Name == "CP_Button3_1_1") dwNearDrawMouseByWndIMEOFFColor = CloseColorPicker(Flyout3_1, Button3_1, dwNearDrawMouseByWndIMEOFFColor, ColorPicker3_1);
+				else if (btn.Name == "CP_Button3_1_1") { dwNearDrawMouseByWndIMEOFFColor = CloseColorPicker(Flyout3_1, Button3_1, dwNearDrawMouseByWndIMEOFFColor, ColorPicker3_1); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseByWndIMEOFFColor; }
 				else if (btn.Name == "CP_Button3_1_2") Flyout3_1.Hide();
-				else if (btn.Name == "CP_Button3_2_1") dwNearDrawMouseByWndZENHIRA_IMEONColor = CloseColorPicker(Flyout3_2, Button3_2, dwNearDrawMouseByWndZENHIRA_IMEONColor, ColorPicker3_2);
+				else if (btn.Name == "CP_Button3_2_1") { dwNearDrawMouseByWndZENHIRA_IMEONColor = CloseColorPicker(Flyout3_2, Button3_2, dwNearDrawMouseByWndZENHIRA_IMEONColor, ColorPicker3_2); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseByWndZENHIRA_IMEONColor; }
 				else if (btn.Name == "CP_Button3_2_2") Flyout3_2.Hide();
-				else if (btn.Name == "CP_Button3_3_1") dwNearDrawMouseByWndZENKANA_IMEONColor = CloseColorPicker(Flyout3_3, Button3_3, dwNearDrawMouseByWndZENKANA_IMEONColor, ColorPicker3_3);
+				else if (btn.Name == "CP_Button3_3_1") { dwNearDrawMouseByWndZENKANA_IMEONColor = CloseColorPicker(Flyout3_3, Button3_3, dwNearDrawMouseByWndZENKANA_IMEONColor, ColorPicker3_3); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseByWndZENKANA_IMEONColor; }
 				else if (btn.Name == "CP_Button3_3_2") Flyout3_3.Hide();
-				else if (btn.Name == "CP_Button3_4_1") dwNearDrawMouseByWndZENEISU_IMEONColor = CloseColorPicker(Flyout3_4, Button3_4, dwNearDrawMouseByWndZENEISU_IMEONColor, ColorPicker3_4);
+				else if (btn.Name == "CP_Button3_4_1") { dwNearDrawMouseByWndZENEISU_IMEONColor = CloseColorPicker(Flyout3_4, Button3_4, dwNearDrawMouseByWndZENEISU_IMEONColor, ColorPicker3_4); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseByWndZENEISU_IMEONColor; }
 				else if (btn.Name == "CP_Button3_4_2") Flyout3_4.Hide();
-				else if (btn.Name == "CP_Button3_5_1") dwNearDrawMouseByWndHANKANA_IMEONColor = CloseColorPicker(Flyout3_5, Button3_5, dwNearDrawMouseByWndHANKANA_IMEONColor, ColorPicker3_5);
+				else if (btn.Name == "CP_Button3_5_1") { dwNearDrawMouseByWndHANKANA_IMEONColor = CloseColorPicker(Flyout3_5, Button3_5, dwNearDrawMouseByWndHANKANA_IMEONColor, ColorPicker3_5); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseByWndHANKANA_IMEONColor; }
 				else if (btn.Name == "CP_Button3_5_2") Flyout3_5.Hide();
-				else if (btn.Name == "CP_Button3_6_1") dwNearDrawMouseByWndHANEISU_IMEONColor = CloseColorPicker(Flyout3_6, Button3_6, dwNearDrawMouseByWndHANEISU_IMEONColor, ColorPicker3_6);
+				else if (btn.Name == "CP_Button3_6_1") { dwNearDrawMouseByWndHANEISU_IMEONColor = CloseColorPicker(Flyout3_6, Button3_6, dwNearDrawMouseByWndHANEISU_IMEONColor, ColorPicker3_6); iItem = SETTINGSEX_IMEMODE_dwNearDrawMouseByWndHANEISU_IMEONColor; }
 				else if (btn.Name == "CP_Button3_6_2") Flyout3_6.Hide();
 
-				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY);
-				UpdateProfile(SETTINGSEX_RELOAD_MOUSECURSOR);
+				UpdateProfile(SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY, SETTINGSEX_RELOAD_MOUSECURSOR, iItem);
 				SetTextBox();
 				EnableDisableItems(sender, e);
 			}

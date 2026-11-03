@@ -43,7 +43,6 @@
 #include <stdlib.h>
 #include <malloc.h>
 #include <memory.h>
-#include <tchar.h>
 #include <sstream>
 #include <strsafe.h>
 
@@ -61,6 +60,7 @@
 #include "winrt/Microsoft.UI.Xaml.XamlTypeInfo.h"
 #include "winrt/FlushMouseUI3DLL.h"
 #include "winrt/FlushMouseUI3DLL.FlushMouseUI3DLL_XamlTypeInfo.h"
+#include "Generated Files/FlushMouseUI3.xaml.g.h"
 
 #pragma pop_macro("GetCurrentTime")
 

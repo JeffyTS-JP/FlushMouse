@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -160,7 +160,7 @@
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp23</LanguageStandard>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <PrecompiledHeaderFile>pch.h</PrecompiledHeaderFile>
@@ -180,9 +180,6 @@ Xcopy /Y "$(SolutionDir)$(Platform)\$(Configuration)\FlushMouseCursor.dat" "$(Pr
 Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouse32.exe" "$(OutDir)"
 Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouse32.exe.manifest" "$(OutDir)"
 Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouse32.pdb" "$(OutDir)"
-Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.dll" "$(OutDir)"
-Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.dll.manifest" "$(OutDir)"
-Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.pdb" "$(OutDir)"
       </Command>
     </PostBuildEvent>
     <Manifest>
@@ -200,7 +197,7 @@ Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.pdb" "$(OutDir)"
       <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <AdditionalIncludeDirectories>%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <LanguageStandard>stdcpp20</LanguageStandard>
+      <LanguageStandard>stdcpp23</LanguageStandard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
       <SupportJustMyCode>true</SupportJustMyCode>
       <Optimization>MaxSpeed</Optimization>
@@ -229,9 +226,6 @@ Xcopy /Y "$(SolutionDir)$(Platform)\$(Configuration)\FlushMouseCursor.dat" "$(Pr
 Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouse32.exe" "$(OutDir)"
 Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouse32.exe.manifest" "$(OutDir)"
 Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouse32.pdb" "$(OutDir)"
-Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.dll" "$(OutDir)"
-Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.dll.manifest" "$(OutDir)"
-Xcopy /Y "$(SolutionDir)Win32\$(Configuration)\FlushMouseDLL32.pdb" "$(OutDir)"
 </Command>
     </PostBuildEvent>
     <Manifest>

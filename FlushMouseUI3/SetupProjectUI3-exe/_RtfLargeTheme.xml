@@ -31,7 +31,7 @@
 		</Page>
 		<Page Name="Install">
 			<Label X="11" Y="80" Width="-11" Height="-140" TabStop="no" FontId="2" HexStyle="800000" DisablePrefix="yes" />
-			<Label Name="InstallVersion" X="340" Y="26" Width="110" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
+			<Label Name="InstallVersion" X="320" Y="26" Width="130" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
 			<Label X="460" Y="26" Width="-11" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">
 				<Text Condition="NOT SearchBundleVersion">#(loc.InstallText)</Text>
 				<Text Condition="SearchBundleVersion">#(loc.ModifyText)</Text>
@@ -71,7 +71,7 @@
 		</Page>
 		<Page Name="Progress">
 			<Label X="11" Y="80" Width="-11" Height="30" FontId="2" DisablePrefix="yes">#(loc.ProgressHeader)</Label>
-			<Label Name="InstallVersion" X="340" Y="26" Width="110" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
+			<Label Name="InstallVersion" X="320" Y="26" Width="130" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
 			<Label X="460" Y="26" Width="-11" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">
 				<Text Condition="WixBundleAction = 4">#(loc.UninstallText)</Text>
 				<Text Condition="(WixBundleAction = 6) AND NOT SearchBundleVersion">#(loc.InstallText)</Text>
@@ -91,7 +91,7 @@
 		</Page>
 		<Page Name="Modify">
 			<Label X="11" Y="80" Width="-11" Height="30" FontId="2" DisablePrefix="yes">#(loc.ModifyHeader)</Label>
-			<Label Name="InstallVersion" X="340" Y="26" Width="110" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
+			<Label Name="InstallVersion" X="320" Y="26" Width="130" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
 			<Label X="460" Y="26" Width="-11" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.UninstallText)</Label>
 			<Checkbox Name="RemoveAppRegstry" X="21" Y="-110" Width="-11" Height="27" TabStop="yes" FontId="3" HideWhenDisabled="yes">#(loc.RemoveAppRegstry)</Checkbox>
 			<Button Name="ModifyUpdateButton" X="11" Y="-11" Width="200" Height="27" TabStop="yes" FontId="0" EnableCondition="WixStdBAUpdateAvailable" HideWhenDisabled="yes">#(loc.UpdateButton)</Button>
@@ -109,7 +109,7 @@
 				<Text Condition="(WixBundleAction = 6) AND NOT SearchBundleVersion">#(loc.SuccessInstallHeader)</Text>
 				<Text Condition="(WixBundleAction = 6) AND SearchBundleVersion">#(loc.SuccessUpgradeHeader)</Text>
 			</Label>
-			<Label Name="InstallVersion" X="340" Y="26" Width="110" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
+			<Label Name="InstallVersion" X="320" Y="26" Width="130" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
 			<Label X="460" Y="26" Width="-11" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">
 				<Text Condition="WixBundleAction = 4">#(loc.UninstallText)</Text>
 				<Text Condition="(WixBundleAction = 6) AND NOT SearchBundleVersion">#(loc.InstallText)</Text>
@@ -127,7 +127,7 @@
 				<Text Condition="(WixBundleAction = 6) AND NOT SearchBundleVersion">#(loc.FailureInstallHeader)</Text>
 				<Text Condition="(WixBundleAction = 6) AND SearchBundleVersion">#(loc.FailureUpgradeHeader)</Text>
 			</Label>
-			<Label Name="InstallVersion" X="340" Y="26" Width="110" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
+			<Label Name="InstallVersion" X="320" Y="26" Width="130" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">#(loc.InstallVersion)</Label>
 			<Label X="460" Y="26" Width="-11" Height="27" FontId="3" DisablePrefix="yes" VisibleCondition="WixStdBAShowVersion">
 				<Text Condition="WixBundleAction = 4">#(loc.UninstallText)</Text>
 				<Text Condition="(WixBundleAction = 6) AND NOT SearchBundleVersion">#(loc.InstallText)</Text>

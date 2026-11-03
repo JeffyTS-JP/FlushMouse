@@ -54,6 +54,7 @@ class CWindow
 		BOOL		bShowWindow(_In_ int nCmdShow) const;
 		BOOL		bSetWindowText(_In_opt_ LPCTSTR szTitle) const;
 		BOOL		bSetWindowPos(_In_opt_ HWND hWndInsertAfter, _In_ int X, _In_ int Y, _In_ int cx, _In_ int cy,_In_  UINT uFlags) const;
+		BOOL		bGetWindowRect(_Out_ LPRECT lpRect) const;
 		BOOL		bInvalidateRect(_In_opt_ LPCRECT lpRect, _In_ BOOL bErase) const;
 		BOOL		bSetWndThreadPriority(_In_ int nPriority) const;
 

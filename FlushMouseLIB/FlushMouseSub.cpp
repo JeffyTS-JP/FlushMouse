@@ -22,7 +22,6 @@
 #include "CommonDef.h"
 #include "..\FlushMouseDLL\EventlogData.h"
 #include "..\FlushMouseDLL\ShellHookDll.h"
-#include "..\FlushMouseDLL\GlobalHookDll.h"
 #include "..\MiscLIB\CRegistry.h"
 #include "..\MiscLIB\CWindow.h"
 
@@ -73,13 +72,25 @@ BOOL		bSettingsEx(HWND hWnd, int iCode, int iSubCode)
 			Cursor->vSetParamFromRegistry();
 			return TRUE;
 		case SETTINGSEX_RELOAD_REGISTRY:
-			if (!Profile->bGetProfileData())	return FALSE;
+			if (!Profile->bReadProfileData())	return FALSE;
+			Cursor->vSetParamFromRegistry();
+			return TRUE;
+		case SETTINGSEX_RELOAD_GENERAL_REGISTRY:
+			if (!Profile->bReadProfileData4Mouse(iSubCode))	return FALSE;
+			Cursor->vSetParamFromRegistry();
+			return TRUE;
+		case SETTINGSEX_RELOAD_IMEMODE_REGISTRY:
+			if (!Profile->bReadProfileData4IMEMode(iSubCode))	return FALSE;
+			Cursor->vSetParamFromRegistry();
+			return TRUE;
+		case SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY:
+			if (!Profile->bReadProfileData4SynTPHelper(iSubCode))	return FALSE;
 			Cursor->vSetParamFromRegistry();
 			return TRUE;
 		case SETTINGSEX_RELOAD_MOUSECURSOR:
 			vSettingDialogApply();
-			if (!Profile->bGetProfileData4Mouse())	return FALSE;
-			if (!Profile->bGetProfileData4IMEMode())	return FALSE;
+			if (!Profile->bReadProfileData4Mouse())	return FALSE;
+			if (!Profile->bReadProfileData4IMEMode())	return FALSE;
 			if (!Cursor->bReloadCursor()) {
 				vSettingDialogClose();
 				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
@@ -90,12 +101,6 @@ BOOL		bSettingsEx(HWND hWnd, int iCode, int iSubCode)
 		case SETTINGSEX_SETTINGS_CHANGE_PANE:
 			return TRUE;
 		case SETTINGSEX_SETTINGS_STARTED:
-			if (!Cursor->bReloadCursor()) {
-				vSettingDialogClose();
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-				PostMessage(hWnd, WM_DESTROY, (WPARAM)0, (LPARAM)0);
-				return FALSE;
-			}
 			return TRUE;
 		case SETTINGSEX_SETTINGS_SETREGISTRY:
 			vSettingDialogApply();
@@ -107,7 +112,6 @@ BOOL		bSettingsEx(HWND hWnd, int iCode, int iSubCode)
 		case SETTINGSEX_SETTINGS_IMEMODE_SETREGISTRY:
 			vSettingDialogApply();
 			if (!Profile->bSetProfileData4IMEMode())	return FALSE;
-			Cursor->vSetParamFromRegistry();
 			return TRUE;
 		case SETTINGSEX_SETTINGS_CLOSE:
 			if (!hGetCachedWindowByClassName(CLASS_FLUSHMOUSESETTINGS)) {
@@ -116,22 +120,23 @@ BOOL		bSettingsEx(HWND hWnd, int iCode, int iSubCode)
 			return TRUE;
 		case SETTINGSEX_SYNTP_START:
 			vSettingDialogApply();
-			if (!Profile->bGetProfileData4SynTPHelper())	return FALSE;
+			if (!Profile->bReadProfileData4SynTPHelper())	return FALSE;
 			return bStartSynTPHelper(hWnd, Profile->lpstAppRegData->dwSynTPHelper1, TRUE);
 		case SETTINGSEX_SYNTP_STOP:
 			vSettingDialogApply();
-			if (!Profile->bGetProfileData4SynTPHelper())	return FALSE;
+			if (!Profile->bReadProfileData4SynTPHelper())	return FALSE;
 			return bStopSynTPHelper(hWnd);
 		case SETTINGSEX_SYNTP_IS_STARTED:
-			if (!Profile->bGetProfileData4SynTPHelper())	return FALSE;
+			if (!Profile->bReadProfileData4SynTPHelper())	return FALSE;
 			if (SynTP)	return TRUE;
 			else return FALSE;
 		case SETTINGSEX_SYNTP_SETREGISRY:
 			vSettingDialogApply();
 			if (!Profile->bSetProfileData4SynTPHelper())	return FALSE;
 			return TRUE;
+		default:
+			return FALSE;
 	}
-	return TRUE;
 }
 
 //
@@ -349,11 +354,7 @@ void	CRawInputDevice::vRawInputKeyboardHandler(HWND hWnd, DWORD dwFlags, LPRAWIN
 				return;
 			case VK_RETURN:			// Enter (0x0d)
 				bOnlyCtrlLL = FALSE;
-				if (bStartConvertingLL) {
-					bStartConvertingLL = FALSE;
-					Cls_OnCheckIMEStartConvertingEx(hWnd, bStartConvertingLL, (WM_USER + RawKeyboard.VKey));
-				}
-				else {
+				if (!bStartConvertingLL) {
 					Cls_OnSysKeyDownUpEx(hWnd, (WM_USER + RawKeyboard.VKey), bKeyDown, 1, 0);
 				}
 				return;
@@ -523,6 +524,13 @@ void	CRawInputDevice::vRawInputKeyboardHandler(HWND hWnd, DWORD dwFlags, LPRAWIN
 					}
 				}
 				return;
+			case VK_RETURN:			// RETURN (0x0d)
+				bOnlyCtrlLL = FALSE;
+				if (bStartConvertingLL) {
+					bStartConvertingLL = FALSE;
+					Cls_OnCheckIMEStartConvertingEx(hWnd, bStartConvertingLL, (WM_USER + RawKeyboard.VKey));
+				}
+				return;
 			case VK_ESCAPE:			// ESC (0x1b)
 			case VK_INSERT:			// INSERT (0x2d)
 				bOnlyCtrlLL = FALSE;
@@ -588,7 +596,7 @@ BOOL	CPowerNotification::PowerBroadcast(HWND hWnd, ULONG Type, POWERBROADCAST_SE
 	case PBT_APMRESUMEAUTOMATIC:
 		break;
 	case PBT_APMRESUMESUSPEND:
-		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
+		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
 		PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 		break;
 	case PBT_POWERSETTINGCHANGE:
@@ -598,11 +606,11 @@ BOOL	CPowerNotification::PowerBroadcast(HWND hWnd, ULONG Type, POWERBROADCAST_SE
 		if (GetSystemPowerStatus(&PowerStatus)) {
 			switch (PowerStatus.ACLineStatus) {
 			case 0:
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
+				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
 				PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 				break;
 			case 1:
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
+				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
 				PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
 				break;
 			default:
@@ -628,10 +636,11 @@ BOOL	CPowerNotification::PowerBroadcast(HWND hWnd, ULONG Type, POWERBROADCAST_SE
 // class CEventHook
 //
 //
+BOOL				bSecureDesktopActive = FALSE;
 static CEventHook*	pEventHook = NULL;
 
 CEventHook::CEventHook()
-	: hMainWnd(NULL), hEventHook(NULL), hEventHookIME(NULL)
+	: hMainWnd(NULL), hEventHook(NULL), hEventHookIME(NULL), hEventHookDesktopSwitch(NULL)
 {
 }
 
@@ -640,6 +649,7 @@ CEventHook::~CEventHook()
 	if (bEventUnset()) {
 		hEventHook = NULL;
 		hEventHookIME = NULL;
+		hEventHookDesktopSwitch = NULL;
 	}
 }
 
@@ -669,7 +679,17 @@ BOOL		CEventHook::bEventSet(HWND hWnd)
 		EVENT_FLAGS);
 	if (hEventHookIME == NULL)	return FALSE;
 
+	bSecureDesktopActive = bIsSecureDesktopActive();
+	hEventHookDesktopSwitch = SetWinEventHook(
+		EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_DESKTOPSWITCH,
+		NULL,
+		&vHandleEventDesktopSwitch,
+		0, 0,
+		EVENT_FLAGS);
+	if (hEventHookDesktopSwitch == NULL)	return FALSE;
+
 	return TRUE;
+#undef	EVENT_FLAGS
 }
 
 //
@@ -677,6 +697,11 @@ BOOL		CEventHook::bEventSet(HWND hWnd)
 //
 BOOL		CEventHook::bEventUnset()
 {
+	if (hEventHookDesktopSwitch) {
+		if (UnhookWinEvent(hEventHookDesktopSwitch)) {
+			hEventHookDesktopSwitch = NULL;
+		}
+	}
 	if (hEventHookIME) {
 		if (UnhookWinEvent(hEventHookIME)) {
 			hEventHookIME = NULL;
@@ -687,7 +712,7 @@ BOOL		CEventHook::bEventUnset()
 			hEventHook = NULL;
 		}
 	}
-	if ((hEventHookIME == NULL) && (hEventHook == NULL))	return TRUE;
+	if ((hEventHookDesktopSwitch == NULL) && (hEventHookIME == NULL) && (hEventHook == NULL))	return TRUE;
 	return FALSE;
 }
 
@@ -735,6 +760,43 @@ void CALLBACK CEventHook::vHandleEventIME(HWINEVENTHOOK hook, DWORD dwEvent, HWN
 }
 
 //
+// vHandleEventDesktopSwitch()
+//
+void CALLBACK CEventHook::vHandleEventDesktopSwitch(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime)
+{
+	UNREFERENCED_PARAMETER(hook);
+	UNREFERENCED_PARAMETER(hWnd);
+	UNREFERENCED_PARAMETER(idObject);
+	UNREFERENCED_PARAMETER(idChild);
+	UNREFERENCED_PARAMETER(dwEventThread);
+	UNREFERENCED_PARAMETER(dwmsEventTime);
+
+	if (dwEvent == EVENT_SYSTEM_DESKTOPSWITCH) {
+		bSecureDesktopActive = bIsSecureDesktopActive();
+	}
+}
+
+//
+// IsSecureDesktopActive()
+//
+BOOL		CEventHook::bIsSecureDesktopActive() {
+	HDESK hDesk = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+	if (hDesk == NULL) {
+		if (GetLastError() == ERROR_ACCESS_DENIED)	return TRUE;
+		return FALSE;
+	}
+	TCHAR	szDeskName[_MAX_PATH] {};
+	BOOL	bSecure = FALSE;
+	if (GetUserObjectInformationW(hDesk, UOI_NAME, szDeskName, sizeof(szDeskName), NULL)) {
+		if (_tcscmp(szDeskName, L"Default") != 0) {
+			bSecure = TRUE;
+		}
+	}
+	CloseDesktop(hDesk);
+	return bSecure;
+}
+
+//
 // class CFlushMouseHook
 //
 CFlushMouseHook::CFlushMouseHook()
@@ -755,11 +817,9 @@ BOOL			CFlushMouseHook::bHookSet(HWND hWnd, LPCTSTR lpszDll64Name, LPCTSTR lpszE
 {
 	UNREFERENCED_PARAMETER(lpszDll64Name);
 
-	if ((bGlobalHook64 = bGlobalHookSet(hWnd)) != FALSE) {
-		if ((bShellHook64 = bShellHookSet(hWnd)) != FALSE) {
-			if ((bHook32Dll = bHook32DllStart(hWnd, lpszExec32Name)) != FALSE) {
-				return TRUE;
-			}
+	if ((bShellHook64 = bShellHookSet(hWnd)) != FALSE) {
+		if ((bHook32Dll = bHook32DllStart(hWnd, lpszExec32Name)) != FALSE) {
+			return TRUE;
 		}
 	}
 	bHookUnset();
@@ -773,7 +833,6 @@ BOOL		CFlushMouseHook::bHookUnset()
 {
 	if (bHook32Dll)			bHook32DllStop();
 	if (bShellHook64)		bShellHookUnset();
-	if (bGlobalHook64)		bGlobalHookUnset();
 	return TRUE;
 }
 

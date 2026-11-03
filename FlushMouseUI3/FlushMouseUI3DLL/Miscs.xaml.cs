@@ -65,11 +65,25 @@ namespace FlushMouseUI3DLL {
 		internal static partial bool FreeLibrary(Int64 hLibModule);
 
 		[LibraryImport("User32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+		[return: MarshalAs(UnmanagedType.Bool)]
+		internal static partial bool PostMessageW(Int64 hWnd, UInt32 uMsg, Int64 wParam, Int64 lParam);
+
+		[LibraryImport("User32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
 		[return: MarshalAs(UnmanagedType.I8)]
 		internal static partial Int64 SendMessageW(Int64 hWnd, UInt32 uMsg, Int64 wParam, Int64 lParam);
-		internal const UInt32 WM_DESTROY = (0x0002);
 
-		internal const UInt32 WM_COPYDATA = (0x004A);
+		[LibraryImport("User32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+		[return: MarshalAs(UnmanagedType.I8)]
+		internal static partial Int64 SendMessageTimeoutW(Int64 hWnd, UInt32 uMsg, Int64 wParam, Int64 lParam, UInt32 fuFlags, UInt32 uTimeout, Int64 lpdwResult);
+		internal const UInt32 SMTO_ABORTIFHUNG =0x0002;
+		internal const UInt32 SMTO_BLOCK = 0x0001;
+		internal const UInt32 SMTO_NORMAL = 0x0000;
+		internal const UInt32 SMTO_NOTIMEOUTIFNOTHUNG = 0x0008;
+		internal const UInt32 SMTO_ERRORONEXIT = 0x0020;
+
+		internal const UInt32 WM_DESTROY = 0x0002;
+
+		internal const UInt32 WM_COPYDATA = 0x004A;
 		[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto, Pack = 4)]
 		internal class COPYDATASTRUCT {
 			public UInt64 dwData;
@@ -88,12 +102,12 @@ namespace FlushMouseUI3DLL {
 		[LibraryImport("User32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
 		[return: MarshalAs(UnmanagedType.Bool)]
 		internal static partial bool EnableMenuItem(Int64 hMenu, UInt64 uIDEnableItem, UInt64 uEnable);
-		internal const UInt32 SC_CLOSE = 0x0000F060;
-		internal const UInt32 SC_MINIMIZE = 0x0000F020;
-		internal const UInt32 SC_MAXIMIZE = 0x0000F030;
-		internal const UInt32 SC_RESTORE = 0x0000F120;
+		internal const UInt32 SC_CLOSE = 0xF060;
+		internal const UInt32 SC_MINIMIZE = 0xF020;
+		internal const UInt32 SC_MAXIMIZE = 0xF030;
+		internal const UInt32 SC_RESTORE = 0xF120;
 
-		internal const UInt32 MF_DISABLED = 0x00000002;
+		internal const UInt32 MF_DISABLED = 0x0002;
 
 		[LibraryImport("User32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
 		[return: MarshalAs(UnmanagedType.I8)]
@@ -176,7 +190,7 @@ namespace FlushMouseUI3DLL {
 		[return: MarshalAs(UnmanagedType.I8)]
 		internal static partial Int64 SetWindowsHookExW(Int64 idHook, HookProc lpFn, Int64 hMod, Int32 dwThreadId);
 		internal delegate Int64 HookProc(Int32 nCode, Int64 wParam, Int64 lParam);
-		internal const Int32 WH_CBT = (5);
+		internal const Int32 WH_CBT = 5;
 
 		[LibraryImport("User32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
 		[return: MarshalAs(UnmanagedType.Bool)]

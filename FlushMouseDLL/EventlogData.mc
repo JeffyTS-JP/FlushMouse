@@ -111,6 +111,56 @@ Language=Japanese
 TaskScheduler Events
 .
 
+MessageId=0x08
+SymbolicName=TASKSTRAY_CATEGORY
+Language=English
+TaskTray Events
+.
+
+Language=Japanese
+TaskTray Events
+.
+
+MessageId=0x09
+SymbolicName=FORCUSTIMER_CATEGORY
+Language=English
+ForcusTimer Events
+.
+
+Language=Japanese
+ForcusTimer Events
+.
+
+MessageId=0x0A
+SymbolicName=CHECKPROC_CATEGORY
+Language=English
+CheckProc Events
+.
+
+Language=Japanese
+CheckProc Events
+.
+
+MessageId=0x0B
+SymbolicName=DRAWIMEMODE_CATEGORY
+Language=English
+DrawIMEMode Events
+.
+
+Language=Japanese
+DrawIMEMode Events
+.
+
+MessageId=0x0C
+SymbolicName=CURSORWINDOW_CATEGORY
+Language=English
+CursorWindow Events
+.
+
+Language=Japanese
+CursorWindow Events
+.
+
 
 ;//
 ;// Message definitions.

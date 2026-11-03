@@ -66,7 +66,7 @@ class CTCPIP
 		~CTCPIP();
 
 		BOOL		bOpenPortForReceiveUDPv4(int Port);
-		BOOL		bReceivePacket(LPVOID lpData, int cbSize) const;
+		BOOL		bReceivePacket(LPVOID lpData, int cbSize, SOCKADDR_IN* lpSenderAddress) const;
 		BOOL		bOpenPortForSendUDPv4(LPCTSTR lpszIPAddress, int Port);
 		BOOL		bSendPacket(LPCSTR lpszSendData, int cbSize) const;
 

@@ -247,11 +247,12 @@ static ATOM MyRegisterClass(HINSTANCE hInstance)
 static BOOL InitInstance(HINSTANCE hInstance, int nCmdShow)
 {
 	UNREFERENCED_PARAMETER(nCmdShow);
-#define		WINDOWSTYLE		WS_DISABLED
+#define		EX_WINDOWSTYLE	(WS_EX_TOOLWINDOW)
+#define		WINDOWSTYLE		(WS_POPUP)
 	hInst = hInstance;
 	HWND	hWnd = NULL;
 	hWnd = CreateWindowEx(
-					WS_EX_TOOLWINDOW,
+					EX_WINDOWSTYLE,
 					CLASS_FLUSHMOUSE32,
 					szTitle,
 					WINDOWSTYLE,

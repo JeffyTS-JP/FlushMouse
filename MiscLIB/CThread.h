@@ -30,7 +30,7 @@ typedef struct tagTHREAD_DATA {
 	DWORD					dwSleepTime;
 	HANDLE					hEvent;
 	HANDLE					hThread;
-	BOOL					bThreadSentinel;
+	BOOL volatile 			bThreadSentinel;
 	LPSECURITY_ATTRIBUTES	lpstSA;
 } THREAD_DATA, * PTHREAD_DATA, * LPTHREAD_DATA;
 
@@ -50,7 +50,7 @@ class CThread
 	public:
 		BOOL 	bRegister(LPCTSTR lpszThreadName, DWORD dwThreadID, LPTHREAD_START_ROUTINE lpbCallbackRoutine, LPVOID lParamOption, DWORD dwSleepTime);
 		BOOL 	bStart();
-		BOOL	bCheckSentinel() const;
+		BOOL	bCheckSentinel();
 		BOOL	bSetSentinel(BOOL bSentinel);
 		BOOL	bSetThreadPriority(int nPriority) const;
 		HANDLE	hGetHandle() const;

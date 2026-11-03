@@ -74,7 +74,7 @@ CTaskTray::~CTaskTray()
 //
 BOOL		CTaskTray::bCreateTaskTrayWindow(HWND hWnd, HICON hIcon, LPCTSTR lpszTitle) const
 {
-	if ((uTaskTrayID == 0) || (uTaskbarCreated == 0))	return FALSE;
+	if ((uTaskTrayID == 0) || (uTaskbarCreated == 0) || (hWnd == NULL) || (hIcon == NULL) || (lpszTitle == NULL)) return FALSE;
 
 	NOTIFYICONDATA   nIco{};
 	nIco.cbSize = sizeof(NOTIFYICONDATA);
@@ -89,14 +89,13 @@ BOOL		CTaskTray::bCreateTaskTrayWindow(HWND hWnd, HICON hIcon, LPCTSTR lpszTitle
 	nIco.hIcon = hIcon;
 	_tcsncpy_s(nIco.szTip, ARRAYSIZE(nIco.szTip), lpszTitle, _TRUNCATE);
 
-	if (Shell_NotifyIcon(NIM_ADD, &nIco))	return TRUE;
+	if (Shell_NotifyIcon(NIM_ADD, &nIco)) return TRUE;
 
-	for (int i = 0; i < 30; i++) {
-		DWORD err = GetLastError();
-		if (err == ERROR_TIMEOUT) {
-			Sleep(1000);
-			if (Shell_NotifyIcon(NIM_MODIFY, &nIco)) return TRUE;
-		}
+	DWORD err = GetLastError();
+	for (int i = 0; (i < 30) && (err == ERROR_TIMEOUT); i++) {
+		Sleep(1000);
+		if (Shell_NotifyIcon(NIM_ADD, &nIco)) return TRUE;
+		err = GetLastError();
 	}
 	bReportEvent(MSG_TASKTRAY_REGISTER_FAILD, APPLICATION_CATEGORY);
 	return FALSE;
@@ -107,11 +106,11 @@ BOOL		CTaskTray::bCreateTaskTrayWindow(HWND hWnd, HICON hIcon, LPCTSTR lpszTitle
 //
 BOOL		CTaskTray::bReCreateTaskTrayWindow(HWND hWnd) const
 {
-	if (!Resource || !Cursor)	return FALSE;
 	(void)bDestroyTaskTrayWindow(hWnd);
-	bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
-	PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
-	return TRUE;
+	if ((Resource == NULL) || (Resource->hLoad() == NULL)) return FALSE;
+
+	HICON hIcon = LoadIcon(Resource->hLoad(), MAKEINTRESOURCE(IDI_FLUSHMOUSE));
+	return bCreateTaskTrayWindow(hWnd, hIcon, g_szWindowTitle);
 }
 
 //
@@ -159,7 +158,7 @@ int		CTaskTray::iCheckTaskTrayMessage(HWND hWnd, UINT message, WPARAM wParam, LP
 	default:
 		if ((TaskTray->uTaskbarCreated != 0) && (message == TaskTray->uTaskbarCreated)) {
 			if (TaskTray->bReCreateTaskTrayWindow(hWnd)) {
-				return 0;
+				return 1;
 			}
 			else return (-1);
 		}
@@ -182,19 +181,20 @@ void		CTaskTray::Cls_OnCommand(HWND hWnd, int id, HWND hWndCtl, UINT codeNotify)
 		case IDR_TT_MENU:
 			break;
 		case IDR_TT_SETTING:
-			Profile->bGetProfileData();
+			Profile->bReadProfileData();
 			vSettingDialog(hWnd,SETTINGSEX_SELECTEDPANE_GENERAL);
 			return;
 		case IDR_TT_IMEMODE:
-			Profile->bGetProfileData();
+			Profile->bReadProfileData();
 			vSettingDialog(hWnd,SETTINGSEX_SELECTEDPANE_IMEMODE);
 			return;
 		case IDR_TT_SYNTPHELPER:
-			Profile->bGetProfileData();
+			Profile->bReadProfileData();
 			vSettingDialog(hWnd,SETTINGSEX_SELECTEDPANE_SYNTPHELPER);
 			return;
 		case IDM_ABOUT:
 		case IDR_TT_ABOUT:
+			Profile->bReadProfileData();
 			vSettingDialog(hWnd,SETTINGSEX_SELECTEDPANE_ABOUT);
 			return;
 		case IDM_EXIT:
@@ -204,7 +204,7 @@ void		CTaskTray::Cls_OnCommand(HWND hWnd, int id, HWND hWndCtl, UINT codeNotify)
 	}
 	if (!Cursor->bReloadCursor()) {
 		vSettingDialogClose();
-		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, APPLICATION_CATEGORY);
+		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, TASKSTRAY_CATEGORY);
 		PostMessage(hWnd, WM_DESTROY, (WPARAM)0, (LPARAM)0);
 	}
 }
@@ -230,7 +230,6 @@ void		CTaskTray::Cls_OnTaskTrayEx(HWND hWnd, UINT id, UINT uMsg)
 			GetCursorPos(&pt);
 			HMENU hMenu = LoadMenu(GetModuleHandle(NULL), MAKEINTRESOURCE(IDR_TT_MENU));
 			HMENU hSubMenu = GetSubMenu(hMenu, 0);
-			SetForegroundWindow(hWnd);
 			APPBARDATA stAppBarData{};
 			stAppBarData.cbSize = sizeof(APPBARDATA);
 			stAppBarData.hWnd = hWnd;
@@ -254,8 +253,10 @@ void		CTaskTray::Cls_OnTaskTrayEx(HWND hWnd, UINT id, UINT uMsg)
 					if (pt.x > stAppBarData.rc.left)		pt.x = stAppBarData.rc.left;
 					break;
 			}
+			SetForegroundWindow(hWnd);
 			TrackPopupMenu(hSubMenu, uFlags, pt.x, pt.y, 0, hWnd, NULL);
 			PostMessage(hWnd, WM_NULL, 0, 0);
+			DestroyMenu(hMenu);
 			break;
 	}
 	return;

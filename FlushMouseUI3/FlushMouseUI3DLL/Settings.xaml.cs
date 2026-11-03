@@ -30,7 +30,10 @@ namespace FlushMouseUI3DLL {
 		public const Int64 SETTINGSEX_CANCEL = 1;
 		public const Int64 SETTINGSEX_APPLY = 2;
 		public const Int64 SETTINGSEX_RELOAD_REGISTRY = 3;
-		public const Int64 SETTINGSEX_RELOAD_MOUSECURSOR = 4;
+		public const Int64 SETTINGSEX_RELOAD_GENERAL_REGISTRY = 4;
+		public const Int64 SETTINGSEX_RELOAD_IMEMODE_REGISTRY = 5;
+		public const Int64 SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY = 6;
+		public const Int64 SETTINGSEX_RELOAD_MOUSECURSOR = 7;
 		public const Int64 SETTINGSEX_SETTINGS_CHANGE_PANE = 10;
 		public const Int64 SETTINGSEX_SETTINGS_STARTED = 11;
 		public const Int64 SETTINGSEX_SETTINGS_SETREGISTRY = 12;
@@ -270,7 +273,7 @@ namespace FlushMouseUI3DLL {
 			if (sender != null) {
 				SetWindowSize();
 				bIsPaneOpen = true;
-				UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY);
+				UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY, SETTINGSEX_RELOAD_REGISTRY, 0);
 			}
 		}
 
@@ -294,7 +297,7 @@ namespace FlushMouseUI3DLL {
 			if (sender != null) {
 				SetWindowSize();
 				bIsPaneOpen = false;
-				UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY);
+				UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY, SETTINGSEX_RELOAD_REGISTRY, 0);
 			}
 		}
 
@@ -335,7 +338,7 @@ namespace FlushMouseUI3DLL {
 					dwSettingsWidth = (Int32)m_WindowRectDouble.Width;
 					dwSettingsHeight = (Int32)m_WindowRectDouble.Height;
 					if (IsIconic(g_hSettingsWnd) == false) {
-						UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY);
+						UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY, SETTINGSEX_RELOAD_REGISTRY, 0);
 					}
 				}
 				else if (_args.DidPositionChange) {
@@ -347,12 +350,12 @@ namespace FlushMouseUI3DLL {
 					dwSettingsWidth = (Int32)m_WindowRectDouble.Width;
 					dwSettingsHeight = (Int32)m_WindowRectDouble.Height;
 					if (IsIconic(g_hSettingsWnd) == false) {
-						UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY);
+						UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY, SETTINGSEX_RELOAD_REGISTRY, 0);
 					}
 				}
 				else if (_args.DidPresenterChange) {
 					if (IsIconic(g_hSettingsWnd) == false) {
-						UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY);
+						UpdateProfile(SETTINGSEX_SETTINGS_SETREGISTRY, SETTINGSEX_RELOAD_REGISTRY, 0);
 					}
 					SetWindowSize();
 				}
@@ -363,7 +366,7 @@ namespace FlushMouseUI3DLL {
 		{
 			if (sender == null) { }
 			if (args == null) { }
-			UpdateProfile(SETTINGSEX_SETTINGS_CLOSE);
+			UpdateProfile(SETTINGSEX_SETTINGS_CLOSE, SETTINGSEX_RELOAD_REGISTRY, 0);
 			if (g_Settings != null) {
 				g_Settings = null;
 				g_hSettingsWnd = 0;
@@ -373,7 +376,20 @@ namespace FlushMouseUI3DLL {
 			}
 		}
 
-		public static Int64 UpdateProfile(Int64 iSettingsEX)
+		public static Int64 UpdateProfile(Int64 iSettingsEX, Int64 iAfterSettingsEX, Int64 iItem)
+		{
+			if (g_hMainWnd != 0) {
+				if (SendMessageW(g_hMainWnd, g_uMsg, iSettingsEX, iItem) == 0) {
+					return 0;
+				}
+			}
+			if ((g_hFlushMouseWnd != 0) && (g_hFlushMouseWnd != g_hMainWnd)) {
+				return SendMessageW(g_hFlushMouseWnd, g_uMsg, iAfterSettingsEX, iItem);
+   			}
+			return 0;
+		}
+
+		public static Int64 UpdateProfileRequireReturn(Int64 iSettingsEX)
 		{
 			Int64 iRet = 0;
 			if (g_hMainWnd != 0) {

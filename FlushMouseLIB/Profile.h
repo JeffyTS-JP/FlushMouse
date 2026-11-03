@@ -116,8 +116,8 @@ typedef struct tagAppRegData
 	DWORD		dwSynTPEdgeX = 88;
 	DWORD		dwSynTPEdgeY = 88;
 	DWORD		dwSynTPHelper1 = SYNTPH_DISABLE;
-	TCHAR		szSynTPSendIPAddr1[MAX_IPV4_ADDRESS]{};
-	TCHAR		szSynTPSendHostname1[MAX_FQDN]{};
+	TCHAR		szSynTPSendIPAddr1[MAX_IPV4_ADDRESS + 1]{};
+	TCHAR		szSynTPSendHostname1[MAX_FQDN + 1]{};
 	DWORD		dwSynTPPortNo1 = 50008;
 	DWORD		dwSynTPTimeOut = 100;
 
@@ -150,16 +150,24 @@ class CProfile
 		~CProfile();
 
 		BOOL		bGetProfileData() const;
+		BOOL		bReadProfileData() const;
 		BOOL		bSetProfileData() const;
 
 		BOOL		bFixChangedProfileData() const;
 		BOOL		bGetProfileData4Mouse() const;
+		BOOL		bReadProfileData4Mouse() const;
+		BOOL		bReadProfileData4Mouse(int iSubCode) const;
 		BOOL		bSetProfileData4Mouse() const;
 		BOOL		bGetProfileData4IMEMode() const;
+		BOOL		bReadProfileData4IMEMode() const;
+		BOOL		bReadProfileData4IMEMode(int iSubCode) const;
 		BOOL		bSetProfileData4IMEMode() const;
 		BOOL		bGetProfileData4SynTPHelper() const;
+		BOOL		bReadProfileData4SynTPHelper() const;
+		BOOL		bReadProfileData4SynTPHelper(int iSubCode) const;
 		BOOL		bSetProfileData4SynTPHelper() const;
 		BOOL		bGetProfileData4Settings() const;
+		BOOL		bReadProfileData4Settings() const;
 		BOOL		bSetProfileData4Settings() const;
 
 	public:

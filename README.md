@@ -5,12 +5,18 @@
 
 #### リリース情報
 
-* **2026/11/01　　Version 4.0.4.6 を リリースしました**
+* **2026/12/21　　Version 5.0.1.23 を リリースしました**
 
 * **(主な変更点)**
-	* IME関連キーのサポート機能の見直しと改善を行いました
-	* 細かなバグの修正や動作改善をしました
-	* ***FlushMouse の Ver. 3.x.x.x からアップグレードする場合は、お手数ですが、コントロールパネルの「プログラムと機能」、または設定の「アプリ」「インストールされているアプリ」から、いったんアンインストールしてから、FlushMouse Ver. 4.x.x.x をインストールしてください***
+	* Version を 5.x.x.x に変更しました
+	* C++ 23 に対応しました
+	* .NET SDK のバージョンを 10.0.22621 から 10.0.26000 に変更するとともに、設定画面の処理を見直しました
+	* IMEモード取得のタイミングを見直しました
+	* 異常終了をしにくくするようにするとともに、異常終了した場合の処理を変更しました
+	* Global Hook を廃止しました。これに伴い FlushMouseDLL32.dll を廃止しました
+	* TCP/IP の処理にセキュリティのリスクがあるため、SynTP_Helper の処理を見直しました(受信側の UDP をプライベートアドレスのみ受け付けるようにしました)
+	* その他、細かなバグの修正や動作改善をしました
+	* ***FlushMouse の Ver. 3.x.x.x からアップグレードする場合は、お手数ですが、コントロールパネルの「プログラムと機能」、または設定の「アプリ」「インストールされているアプリ」から、いったんアンインストールしてから、FlushMouse Ver. 4.x.x.x をインストールしてください(設定は引き継がれます)***
    
 #### DEMO
 ![Image](https://github.com/user-attachments/assets/7f710568-6645-4c80-a26e-94ead6543689)
@@ -192,7 +198,7 @@
       * Host 側では、Senderとして登録します。IP Address の欄には、Guest OSの IPv4 アドレス、または、Hostname を入力します (一般的には Ethernet1のアドレスでよいと思います)。また、UDP Portには、空いている番号を入れてください
       * IP Address、Hostname どちらも、プライベートアドレスのみ指定できます (10.0.0.0 - 10.255.255.255, 172.16.0.0 - 172.31.255.255, 192.168.0.0 - 192.168.255.255)
       * Host 側で Hostname を使用して、FlushMouse 起動時からスタートする場合、名前解決ができるようにネットワークが構成されている必要が有ります。名前解決ができない場合はストップ状態となりメッセージを表示します
-      * Guest 側では、Receiverとして登録します。UDP Portには、Host と同じ番号を入れてください (Guest 側では、UDPを Anyで受けますので、IP Addressは必要ありません)
+      * Guest 側では、Receiverとして登録します。UDP Portには、Host と同じ番号を入れてください (Guest 側では、UDPを プライベートアドレス内のAnyで受けますので、IP Addressは必要ありません)
       * 設定 -> ネットワークとインターネット -> ネットワークの詳細設定 -> 共有の詳細設定 -> プライベートネットワークのネットワーク探索を ON にしてください
       * (初回のみ)ネットワークへのアクセス許可のダイアログが出ますので、許可してください
       * Ver. 2.2.4.7 から、TouchPadのサイズと Edge motion の幅を、Synaptics のレジストリ (HKEY_LOCAL_MACHINE\SOFTWARE\Synaptics\OEM\TouchPad) を参照するのではなく、独自に諸元を設定できるようにしました。これにより、多少機種依存の部分が緩和され、Touch Pad のデータ出力方法が同じであれば、動く可能性があると思います
@@ -217,7 +223,6 @@
       * FlushMouse.exe - デスクトップ版のプログラム本体 (Win32 API)
       * FlushMouseDLL.dll - フックなど (Win32 API)
       * FlushMouse32.exe - プロセスの監視など (Win32 API)
-      * FlushMouseDLL32.dll - フックなど (Win32 API)
       * FlushMouseSettings.exe - 設定画面のメインプログラム (C++/WinUI3)
       * FlushMouseUI3DLL.dll - 設定画面のプログラム (C#/WinUI3 .NET Framework)
       * FlushMouseCursor.dat - 直接描画ではないときのマウスカーソルリソース (原本は%ProgramData%\JeffyTS\FlushMouseに配置、起動後は%TMP%にコピーの上リソースを作成します)
@@ -225,7 +230,6 @@
       * FlushMouseUI3.exe - UI3版のメインプログラム (C++/WinUI3)
       * FlushMouseDLL.dll - フックなど (Win32 API)
       * FlushMouse32.exe - プロセスの監視など (Win32 API)
-      * FlushMouseDLL32.dll - フックなど (Win32 API)
       * FlushMouseUI3DLL.dll - 設定画面のプログラム (C#/WinUI3 .NET Framework)
       * FlushMouseCursor.dat - 直接描画ではないときのマウスカーソルリソース (原本は%ProgramData%\JeffyTS\FlushMouseに配置、起動後は%TMP%にコピーの上リソースを作成します)
 
