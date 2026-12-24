@@ -11,9 +11,9 @@
 
 #define MAJOR_VERSION				5
 #define MINOR_VERSION				0		
-#define BUILD_VERSION				1
-#define REVISION_VERSION		    23
-#define	VERSION				 "5.0.1.23"
+#define BUILD_VERSION				2
+#define REVISION_VERSION		    5
+#define	VERSION				 "5.0.2.5"
 
 #define FILE_VERSION_STRING		VALUE	"FileVersion",		VERSION
 #define PRODUCT_VERSION_STRING	VALUE	"ProductVersion",	VERSION

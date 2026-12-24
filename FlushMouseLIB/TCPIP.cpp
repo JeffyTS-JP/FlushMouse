@@ -119,7 +119,7 @@ BOOL		bCheckExistHostnameIPv4(LPCTSTR lpszHostname, int iTimeOut)
 		hints.ai_protocol = IPPROTO_UDP;
 
 		PADDRINFOW pResult = NULL;
-		int rc = GetAddrInfo(lpszHostname, NULL, &hints, &pResult);
+		const int	rc = GetAddrInfo(lpszHostname, NULL, &hints, &pResult);
 		if (rc != 0) {
 			if (pResult) FreeAddrInfo(pResult);
 			WSACleanup();
@@ -130,7 +130,7 @@ BOOL		bCheckExistHostnameIPv4(LPCTSTR lpszHostname, int iTimeOut)
 		for (PADDRINFOW p = pResult; p != NULL; p = p->ai_next) {
 			if (p->ai_addr && p->ai_addr->sa_family == AF_INET) {
 				const BYTE *sa = reinterpret_cast<const BYTE*>(p->ai_addr->sa_data);
-				DWORD addr = MAKEIPADDRESS(sa[2], sa[3], sa[4], sa[5]);
+				const DWORD	addr = MAKEIPADDRESS(sa[2], sa[3], sa[4], sa[5]);
 				if (bIsPrivateIPv4Addr(addr)) {
 					bFoundPrivate = TRUE;
 					break;
@@ -144,7 +144,7 @@ BOOL		bCheckExistHostnameIPv4(LPCTSTR lpszHostname, int iTimeOut)
 	});
 
 	if (task.valid()) {
-		std::future_status st = task.wait_for(std::chrono::milliseconds(iTimeOut));
+		const std::future_status	st = task.wait_for(std::chrono::milliseconds(iTimeOut));
 		if (st == std::future_status::ready) {
 			try {
 				return task.get() ? TRUE : FALSE;
@@ -211,8 +211,8 @@ BOOL		CTCPIP::bOpenPortForReceiveUDPv4(int Port)
 	SockAddr_IN.sin_port = htons((USHORT)iPortNo);
 	SockAddr_IN.sin_addr.S_un.S_addr = INADDR_ANY;
 
-	DWORD recvTimeout = 10;
-	int optret = setsockopt((SOCKET)pSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&recvTimeout), sizeof(recvTimeout));
+	const DWORD	recvTimeout = 10;
+	const int	optret = setsockopt((SOCKET)pSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&recvTimeout), sizeof(recvTimeout));
 	if (optret != 0) {
 		closesocket(pSocket);
 		pSocket = INVALID_SOCKET;
@@ -222,7 +222,7 @@ BOOL		CTCPIP::bOpenPortForReceiveUDPv4(int Port)
 		return FALSE;
 	}
 
-	int iRet = bind((SOCKET)pSocket, reinterpret_cast<const struct sockaddr *>(&SockAddr_IN), (int)sizeof(SockAddr_IN));
+	const int	iRet = bind((SOCKET)pSocket, reinterpret_cast<const struct sockaddr *>(&SockAddr_IN), (int)sizeof(SockAddr_IN));
 	if (iRet != 0) {
 		closesocket(pSocket);
 		pSocket = INVALID_SOCKET;
@@ -244,9 +244,9 @@ BOOL		CTCPIP::bReceivePacket(LPVOID lpData, int cbSize, SOCKADDR_IN* lpSenderAdd
 	char* _lpData = reinterpret_cast<char*>(lpData);
 	int iSenderAddressSize = sizeof(SOCKADDR_IN);
 	ZeroMemory(lpSenderAddress, sizeof(SOCKADDR_IN));
-	int iRet = recvfrom((SOCKET)pSocket, _lpData, cbSize, 0, reinterpret_cast<SOCKADDR*>(lpSenderAddress), &iSenderAddressSize);
+	const int	iRet = recvfrom((SOCKET)pSocket, _lpData, cbSize, 0, reinterpret_cast<SOCKADDR*>(lpSenderAddress), &iSenderAddressSize);
 	if (iRet == SOCKET_ERROR) {
-		int err = WSAGetLastError();
+		const int	err = WSAGetLastError();
 		if (err == WSAEWOULDBLOCK || err == WSAETIMEDOUT)	return TRUE;
 		return FALSE;
 	}
@@ -296,7 +296,7 @@ BOOL		CTCPIP::bOpenPortForSendUDPv4(LPCTSTR lpszIPAddress, int Port)
 		if (GetAddrInfo(lpszIPAddr, NULL, &hints, &ppResult) != 0)	goto Cleanup;
 		if (ppResult && ppResult->ai_addr && (ppResult->ai_addr->sa_family == AF_INET) && (ppResult->ai_addrlen >= 10)) {
 			SockAddr_IN.sin_addr.S_un = ((LPSOCKADDR_IN)(ppResult->ai_addr))->sin_addr.S_un;
-			BOOL isPrivate = bIsPrivateIPv4Addr((DWORD)MAKEIPADDRESS(ppResult->ai_addr->sa_data[2], ppResult->ai_addr->sa_data[3], ppResult->ai_addr->sa_data[4], ppResult->ai_addr->sa_data[5]));
+			const BOOL	isPrivate = bIsPrivateIPv4Addr((DWORD)MAKEIPADDRESS(ppResult->ai_addr->sa_data[2], ppResult->ai_addr->sa_data[3], ppResult->ai_addr->sa_data[4], ppResult->ai_addr->sa_data[5]));
 			if (!isPrivate) {
 				WSACleanup();
 				goto Cleanup;
@@ -334,7 +334,7 @@ Cleanup:
 BOOL		CTCPIP::bSendPacket(LPCSTR lpszSendData, int cbSize) const
 {
 	if ((pSocket == INVALID_SOCKET) || (lpszSendData == NULL) || (cbSize == 0))	return FALSE;
-	int	iRet = sendto((SOCKET)pSocket, lpszSendData, cbSize, 0, (LPSOCKADDR)&SockAddr_IN, sizeof(SockAddr_IN));
+	const int	iRet = sendto((SOCKET)pSocket, lpszSendData, cbSize, 0, (LPSOCKADDR)&SockAddr_IN, sizeof(SockAddr_IN));
 	if (iRet == SOCKET_ERROR) {
 		return FALSE;
 	}

@@ -82,8 +82,8 @@ BOOL CALLBACK CIME::bEnumChildProcIMEConvertMode(HWND hWnd, LPARAM lParam)
 	if (hWnd == NULL) return FALSE;
 	HWND hIMWnd = NULL;
 	if ((hIMWnd = ImmGetDefaultIMEWnd(hWnd)) != NULL) {
-		DWORD_PTR dwRes = 0;
-		LRESULT lResult = SendMessageTimeout(hIMWnd, WM_IME_CONTROL, (WPARAM)IMC_SETOPENSTATUS, (LPARAM)TRUE,
+		DWORD_PTR		dwRes = 0;
+		const LRESULT	lResult = SendMessageTimeout(hIMWnd, WM_IME_CONTROL, (WPARAM)IMC_SETOPENSTATUS, (LPARAM)TRUE,
 											 SMTO_ABORTIFHUNG, SENDMESSAGE_TIMEOUT, &dwRes);
 		if ((lResult == 0) || (dwRes == 0)) {
 			(void)SendMessageTimeout(hIMWnd, WM_IME_CONTROL, (WPARAM)IMC_SETCONVERSIONMODE, lParam,
@@ -115,7 +115,7 @@ DWORD		CIME::dwIMEMode(HWND hWnd, BOOL bForceHiragana)
 {
 	if (hWnd == NULL) return IMEOFF;
 
-	ULONGLONG uuNow = GetTickCount64();
+	const ULONGLONG	uuNow = GetTickCount64();
 	DWORD dwCachedMode = IMEOFF;
 	BOOL bCacheHit = FALSE;
 
@@ -131,7 +131,7 @@ DWORD		CIME::dwIMEMode(HWND hWnd, BOOL bForceHiragana)
 		return dwCachedMode;
 	}
 
-	DWORD dwResult = dwGetIMEModeInternal(hWnd, bForceHiragana);
+	const DWORD	dwResult = dwGetIMEModeInternal(hWnd, bForceHiragana);
 
 	EnterCriticalSection(&m_csIMEModeCache);
 	m_stIMEModeCache.hWnd = hWnd;
@@ -157,7 +157,7 @@ DWORD		CIME::dwGetIMEModeInternal(HWND hWnd, BOOL bForceHiragana)
 	lResult = SendMessageTimeout(hIMWnd, WM_IME_CONTROL, (WPARAM)IMC_GETCONVERSIONMODE, NULL,
 									SMTO_ABORTIFHUNG, SENDMESSAGE_TIMEOUT, &dwRes);
 	if ((lResult == 0) || (dwRes == 0)) return IMEOFF;
-	DWORD dwConvertMode = (DWORD)dwRes;
+	const DWORD	dwConvertMode = (DWORD)dwRes;
 	DWORD dwResult = IMEOFF;
 	const DWORD dwBaseMode = dwConvertMode & ~IME_CMODE_ROMAN;
 	switch (dwBaseMode) {
@@ -211,7 +211,7 @@ BOOL		CIME::bIsIMEOpen(HWND hWndObserved)
 	HWND hIMWnd = NULL;
 	if (!(hIMWnd = ImmGetDefaultIMEWnd(hWndObserved))) return FALSE;
 	DWORD_PTR dwRes = 0;
-	LRESULT lResult = SendMessageTimeout(hIMWnd, WM_IME_CONTROL, (WPARAM)IMC_GETOPENSTATUS, NULL,
+	const LRESULT	lResult = SendMessageTimeout(hIMWnd, WM_IME_CONTROL, (WPARAM)IMC_GETOPENSTATUS, NULL,
 										 SMTO_ABORTIFHUNG, SENDMESSAGE_TIMEOUT, &dwRes);
 	if ((lResult == 0) || (dwRes == 0)) return FALSE;
 	return TRUE;
@@ -277,11 +277,11 @@ HKL		CIME::hklGetInputLocale(HWND hWndObserved)
 	if (!hWndObserved) return (HKL)0;
 	
 	DWORD dwProcessID = 0;
-	DWORD dwThreadID = GetWindowThreadProcessId(hWndObserved, &dwProcessID);
+	const DWORD	dwThreadID = GetWindowThreadProcessId(hWndObserved, &dwProcessID);
 	if (dwThreadID == 0) return (HKL)0;
 	HKL hkl = GetKeyboardLayout(dwThreadID);
 	if (hkl == NULL) return (HKL)0;
-	int iKeyboardType = GetKeyboardType(1);
+	const int	iKeyboardType = GetKeyboardType(1);
 	if ((iKeyboardType != 2) || (hkl != JP_IME)) {
 		hkl = US_ENG;
 	}

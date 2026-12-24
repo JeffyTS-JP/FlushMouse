@@ -356,9 +356,8 @@ void			Cls_OnNCLButtonDown(HWND hwnd, BOOL fDoubleClick, int x, int y, UINT code
 //
 void		SettingsApply()
 {
-	if (Profile == nullptr)	return;
-	const LPAPPREGDATA lpAppRegData = Profile->lpstAppRegData;
-	if (lpAppRegData == nullptr) return;
+	const LPAPPREGDATA lpAppRegData = (Profile ? Profile->lpstAppRegData : nullptr);
+	if (!lpAppRegData)	return;
 	if (m_Settings != nullptr) {
 		lpAppRegData->bIsPaneOpen = m_Settings.bIsPaneOpen();
 		lpAppRegData->dwSettingsX = m_Settings.dwSettingsX();

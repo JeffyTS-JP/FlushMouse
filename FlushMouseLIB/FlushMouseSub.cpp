@@ -144,8 +144,7 @@ BOOL		bSettingsEx(HWND hWnd, int iCode, int iSubCode)
 //
 BOOL		bStartSynTPHelper(HWND hWnd, DWORD dwSynTPHelper, BOOL bShowMessage)
 {
-	if (!Profile || !TaskTray)	return FALSE;
-	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = (Profile && TaskTray) ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return FALSE;
 
 	lpAppRegData->bSynTPStarted1 = FALSE;
@@ -246,7 +245,7 @@ BOOL		bStopSynTPHelper(HWND hWnd)
 		delete SynTP;
 		SynTP = NULL;
 		if (Profile) {
-			const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+			const LPAPPREGDATA lpAppRegData = Profile->lpstAppRegData;
 			if (lpAppRegData) lpAppRegData->bSynTPStarted1 = FALSE;
 			Profile->bSetProfileData();
 			if (lpAppRegData && !lpAppRegData->bSynTPStarted1)	TaskTray->bModifyToolHints(hWnd, g_szWindowTitle);
@@ -590,44 +589,51 @@ BOOL	CPowerNotification::PowerBroadcast(HWND hWnd, ULONG Type, POWERBROADCAST_SE
 	UNREFERENCED_PARAMETER(hWnd);
 
 	switch (Type) {
-	case PBT_APMSUSPEND:
-		PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
-		break;
-	case PBT_APMRESUMEAUTOMATIC:
-		break;
-	case PBT_APMRESUMESUSPEND:
-		bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
-		PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
-		break;
-	case PBT_POWERSETTINGCHANGE:
-		break;
-	case PBT_APMPOWERSTATUSCHANGE:
-		SYSTEM_POWER_STATUS	PowerStatus{};
-		if (GetSystemPowerStatus(&PowerStatus)) {
-			switch (PowerStatus.ACLineStatus) {
-			case 0:
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
-				PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
-				break;
-			case 1:
-				bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
-				PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
-				break;
-			default:
-				break;
-			}
-		}
-		if (lpSetting != NULL) {
-			PPOWERBROADCAST_SETTING	lpPwrSetting = reinterpret_cast<POWERBROADCAST_SETTING*>(lpSetting);
-			if ((lpPwrSetting->PowerSetting == GUID_CONSOLE_DISPLAY_STATE)
-				|| (lpPwrSetting->PowerSetting == GUID_MONITOR_POWER_ON)
-				|| (lpPwrSetting->PowerSetting == GUID_SESSION_DISPLAY_STATUS)) {
-				if (lpPwrSetting->Data[0] == 0) {
-				}
-				else {
+		case PBT_APMSUSPEND:
+			PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+			break;
+		case PBT_APMRESUMEAUTOMATIC:
+			break;
+		case PBT_APMRESUMESUSPEND:
+			bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
+			PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+			break;
+		case PBT_POWERSETTINGCHANGE:
+			break;
+		case PBT_APMPOWERSTATUSCHANGE:
+			SYSTEM_POWER_STATUS	PowerStatus{};
+			if (GetSystemPowerStatus(&PowerStatus)) {
+#define AC_OFFLINE	0
+#define AC_ONLINE	1
+#define AC_UNKNOWN	255
+				switch (PowerStatus.ACLineStatus) {
+					case AC_OFFLINE:
+						bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
+						PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+						break;
+					case AC_ONLINE:
+						bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, POWERNOTIFICATION_CATEGORY);
+						PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
+						break;
+					case AC_UNKNOWN:
+					default:
+						break;
 				}
 			}
-		}
+#undef AC_OFFLINE
+#undef AC_ONLINE
+#undef AC_UNKNOWN
+			if (lpSetting != NULL) {
+				PPOWERBROADCAST_SETTING	lpPwrSetting = reinterpret_cast<POWERBROADCAST_SETTING*>(lpSetting);
+				if ((lpPwrSetting->PowerSetting == GUID_CONSOLE_DISPLAY_STATE)
+					|| (lpPwrSetting->PowerSetting == GUID_MONITOR_POWER_ON)
+					|| (lpPwrSetting->PowerSetting == GUID_SESSION_DISPLAY_STATUS)) {
+					if (lpPwrSetting->Data[0] == 0) {
+					}
+					else {
+					}
+				}
+			}
 	}
 	return TRUE;
 }
@@ -1191,8 +1197,7 @@ BOOL	bIsChromium(HWND hForeWnd)
 //
 HWND	 	hGetObservedWnd()
 {
-	if (!Profile)	return FALSE;
-	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = Profile ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return NULL;
 
 	HWND	hWndObserved = NULL;

@@ -26,8 +26,8 @@ BOOL		bReportEvent(DWORD dwEventID, WORD wCategory)
 	HANDLE	hEvent = RegisterEventSource(NULL, FLUSHMOUSE);
 	if (!hEvent)	return FALSE;
 
-	DWORD	severity = (dwEventID >> 30) & 0x3;
-	WORD	wType = EVENTLOG_SUCCESS;
+	const DWORD	severity = (dwEventID >> 30) & 0x3;
+	WORD		wType = EVENTLOG_SUCCESS;
 	switch (severity)
 	{
 		case STATUS_SEVERITY_INFORMATIONAL:

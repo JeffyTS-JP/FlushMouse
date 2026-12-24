@@ -11,9 +11,9 @@
 
 using System.Reflection;
 
-[assembly: AssemblyVersion("5.0.1.23")]
-[assembly: AssemblyFileVersion("5.0.1.23")]
-[assembly: AssemblyInformationalVersionAttribute("5.0.1.23")]
+[assembly: AssemblyVersion("5.0.2.5")]
+[assembly: AssemblyFileVersion("5.0.2.5")]
+[assembly: AssemblyInformationalVersionAttribute("5.0.2.5")]
 
 [assembly: AssemblyCompanyAttribute("JeffyTS")]
 [assembly: AssemblyCopyrightAttribute("Copyright (C) 1993 - 2024 JeffyTS")]

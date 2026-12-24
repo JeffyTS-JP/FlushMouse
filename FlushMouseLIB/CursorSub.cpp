@@ -52,7 +52,7 @@ VOID		vAdjustFontXLeftPosition(DWORD dwIMEMode,LPCTSTR szMode, LPINT lpiXSize, L
 {
 	if (!szMode) return;
 	
-	int	len = (int)wcsnlen_s(szMode, MAX_IMEMODECHAR);
+	const int	len = (int)wcsnlen_s(szMode, MAX_IMEMODECHAR);
 	if ((len < 2) && ((dwIMEMode == IMEOFF) || (dwIMEMode == HANEISU_IMEON) || (dwIMEMode == HANKANA_IMEON))) {
 		*lpiXSize = (*lpiXSize * 2) / 3;	lprc->left = lprc->left + (*lpiXSize / 3);	lprc->right = lprc->left + *lpiXSize;
 	}
@@ -68,7 +68,7 @@ VOID		vAdjustFontXRightPosition(DWORD dwIMEMode,LPCTSTR szMode, LPINT lpiXSize, 
 {
 	if (!szMode) return;
 	
-	int	len = (int)wcsnlen_s(szMode, MAX_IMEMODECHAR);
+	const int	len = (int)wcsnlen_s(szMode, MAX_IMEMODECHAR);
 	if ((len < 2) && ((dwIMEMode == IMEOFF) || (dwIMEMode == HANEISU_IMEON) || (dwIMEMode == HANKANA_IMEON))) {
 		*lpiXSize = (*lpiXSize * 2) / 3;	lprc->left = lprc->left + (*lpiXSize / 8);	lprc->right = lprc->left + *lpiXSize;
 	}
@@ -85,11 +85,11 @@ static BOOL		TextDraw(HDC hDC, RECT rcSize, LPTSTR szIMEMode, COLORREF dwRGB, LP
 	if (!hDC || !szIMEMode) return FALSE;
 	
 	if (SetBkMode(hDC, TRANSPARENT) == 0) return FALSE;
-	COLORREF	dwColorPrev = SetTextColor(hDC, dwRGB & 0x80ffffff);
+	const COLORREF	dwColorPrev = SetTextColor(hDC, dwRGB & 0x80ffffff);
 	if (dwColorPrev == CLR_INVALID) return FALSE;
 	BOOL bRet = FALSE;
-	int	cbHeight = rcSize.bottom - rcSize.top;
-	int	cbWidth = max(1, (rcSize.right - rcSize.left) / 2);
+	const int cbHeight = rcSize.bottom - rcSize.top;
+	const int cbWidth = max(1, (rcSize.right - rcSize.left) / 2);
 	HFONT hFont = CreateFont(cbHeight, cbWidth, 0, 0, cWeight, FALSE, (BYTE)dwUnderline, FALSE,
 		SHIFTJIS_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, PROOF_QUALITY, (FIXED_PITCH | FF_DONTCARE), szFontFace);
 	if (!hFont) {
@@ -99,7 +99,7 @@ static BOOL		TextDraw(HDC hDC, RECT rcSize, LPTSTR szIMEMode, COLORREF dwRGB, LP
 	HFONT hFontPrev = (HFONT)SelectObject(hDC, hFont);
 	if (hFontPrev) {
 		SIZE sz{};
-		int len = (int)wcsnlen_s(szIMEMode, MAX_IMEMODECHAR);
+		const int	len = (int)wcsnlen_s(szIMEMode, MAX_IMEMODECHAR);
 		if (GetTextExtentExPoint(hDC, szIMEMode, len, 0, NULL, NULL, &sz)) {
 			rcSize.left = rcSize.right - sz.cx;
 			if (DrawTextEx(hDC, szIMEMode, -1, &rcSize, DT_RIGHT | DT_SINGLELINE | DT_VCENTER, NULL) != 0) {
@@ -249,16 +249,16 @@ BOOL		CCursorSub::bGetCursorDataFullPath(LPCTSTR lpszCursorDataFileName)
 //
 BOOL		CCursorSub::bGetCursorDataTempFullPath(LPCTSTR lpszCursorDataFileName)
 {
-	GUID	guid = GUID_NULL;
-	HRESULT	hResult = CoCreateGuid(&guid);
+	GUID			guid = GUID_NULL;
+	const HRESULT	hResult = CoCreateGuid(&guid);
 	if (hResult != S_OK) {
 		return FALSE;
 	}
 
-	LPTSTR	lpszBuffer = new TCHAR[_MAX_PATH + 1];
-	LPTSTR	lpszBuffer2 = new TCHAR[_MAX_PATH + 1];
-	LPTSTR	fname = new TCHAR[_MAX_FNAME];
-	LPTSTR	ext = new TCHAR[_MAX_EXT];
+	const LPTSTR	lpszBuffer = new TCHAR[_MAX_PATH + 1];
+	const LPTSTR	lpszBuffer2 = new TCHAR[_MAX_PATH + 1];
+	const LPTSTR	fname = new TCHAR[_MAX_FNAME];
+	const LPTSTR	ext = new TCHAR[_MAX_EXT];
 
 	if (lpszBuffer && lpszBuffer2) {
 		ZeroMemory(lpszBuffer, (_MAX_PATH + 1) * sizeof(TCHAR));
@@ -272,7 +272,7 @@ BOOL		CCursorSub::bGetCursorDataTempFullPath(LPCTSTR lpszCursorDataFileName)
 		_sntprintf_s(lpszBuffer2, (MAX_LOADSTRING * 2), _TRUNCATE, L"%s-{%08lx-%04lx-%04lx-%02lx%02lx-%02lx%02lx%02lx%02lx%02lx%02lx}%s", fname, guid.Data1, guid.Data2, guid.Data3,
 			guid.Data4[0], guid.Data4[1], guid.Data4[2], guid.Data4[3], guid.Data4[4], guid.Data4[5], guid.Data4[6], guid.Data4[7], ext);
 		_tcsncat_s(lpszBuffer, _MAX_PATH + 1, lpszBuffer2, _TRUNCATE);
-		size_t	size = wcsnlen_s(lpszBuffer, _MAX_PATH + 1);
+		const size_t	size = wcsnlen_s(lpszBuffer, _MAX_PATH + 1);
 		lpszCursorDataTempFullPath = new TCHAR[size + 1];
 		if (lpszCursorDataTempFullPath) {
 			ZeroMemory(lpszCursorDataTempFullPath, (size + 1) * sizeof(TCHAR));
@@ -564,7 +564,7 @@ void		CCursorSub::ReverseDataTopDown(LPDWORD lpData, int cx, int cy)
 		LPDWORD pRow1 = lpData + (y1 * cx);
 		LPDWORD pRow2 = lpData + (y2 * cx);
 		for (int x = 0; x < cx; x++) {
-			DWORD temp = pRow1[x];
+			const DWORD	temp = pRow1[x];
 			pRow1[x] = pRow2[x];
 			pRow2[x] = temp;
 		}

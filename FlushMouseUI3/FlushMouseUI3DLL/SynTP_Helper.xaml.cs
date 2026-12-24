@@ -431,7 +431,7 @@ namespace FlushMouseUI3DLL {
 				else bSynTPStarted1 = false;
 			}
 			else if (btn.Name == "btn2") {
-				UpdateProfile(SETTINGSEX_SYNTP_STOP, SETTINGSEX_RELOAD_SYNTPHELPER_REGISTRY, 0);
+				UpdateProfileRequireReturn(SETTINGSEX_SYNTP_STOP);
 				bSynTPStarted1 = false;
 			}
 			EnableDisableItems(sender, e);

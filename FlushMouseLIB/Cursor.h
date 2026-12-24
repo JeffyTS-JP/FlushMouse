@@ -144,6 +144,8 @@ class CCursor
 
 	public:
 		BOOL		bInitialize(HWND hWnd);
+		BOOL		bLoadCursor();
+		BOOL		bUnloadCursor();
 		BOOL		bReloadCursor();
 		VOID		vSetParamFromRegistry();
 
@@ -156,7 +158,7 @@ class CCursor
 		BOOL		bStartDrawIMEModeThread(HWND hWndObserved);
 		BOOL		bStartDrawIMEModeThreadWait(HWND hWndObserved, DWORD dwWaitTime);
 
-		BOOL		bIsDisplayWindow(HWND hWnd);
+		BOOL		bIsDisplayWindow(HWND hWnd) const;
 
 	private:
 		BOOL		bStartIMECursorChangeThreadSub(HWND hWndObserved);

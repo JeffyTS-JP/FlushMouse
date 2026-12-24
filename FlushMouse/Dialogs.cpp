@@ -90,7 +90,7 @@ VOID vSettingDialog(HWND hWnd, INT32 iSelectedPane)
 	else {
 		if (Cursor) Cursor->vStopIMECursorChangeThread();
 		TCHAR	CommandLine[16]{};
-		errno_t err = _itow_s(iSelectedPane, CommandLine, ARRAYSIZE(CommandLine), 10);
+		const errno_t err = _itow_s(iSelectedPane, CommandLine, ARRAYSIZE(CommandLine), 10);
 		if (err != 0) return;
 		if (!bCreateProcess(RELATIVE_FLUSHMOUSESETTINGS_EXE, CommandLine)) {
 			return;

@@ -274,7 +274,7 @@ BOOL		CSynTP::Cls_OnCreate(HWND hWnd, LPCREATESTRUCT lpCreateStruct)
 	if (Sender) {
 #define	uiNumDevices	1
 		RAWINPUTDEVICE	RawInputDevice[uiNumDevices]{};
-		int	i = 0;
+		const int	i = 0;
 		RawInputDevice[i].hwndTarget = hWnd;	RawInputDevice[i].dwFlags = (RIDEV_INPUTSINK | RIDEV_DEVNOTIFY);
 		RawInputDevice[i].usUsagePage =  HID_USAGE_PAGE_VENDOR_DEFINED_BEGIN;	RawInputDevice[i].usUsage = HID_USAGE_DIGITIZER_DIGITIZER;
 		HIDRawInput = new CRawInput();
@@ -363,9 +363,9 @@ void	CSynTP::vRawInputHIDHandler(HWND hWnd, DWORD dwFlags, LPRAWINPUT lpRawInput
 	UNREFERENCED_PARAMETER(dwFlags);
 	UNREFERENCED_PARAMETER(lpRawInput);
 
-	RAWHID		RawHID = (RAWHID)lpRawInput->data.hid;
-	UINT		uPreparsedDataSize = 0;
-	UINT		uResult;
+	RAWHID const	RawHID = (RAWHID)lpRawInput->data.hid;
+	UINT			uPreparsedDataSize = 0;
+	UINT			uResult;
 	if((uResult = GetRawInputDeviceInfo(lpRawInput->header.hDevice, RIDI_PREPARSEDDATA, NULL, &uPreparsedDataSize)) == (UINT)(-1))	return;
 
 	try {
@@ -377,14 +377,14 @@ void	CSynTP::vRawInputHIDHandler(HWND hWnd, DWORD dwFlags, LPRAWINPUT lpRawInput
 			HIDP_CAPS	Capabilities{};
 			NTSTATUS ntStatus = HidP_GetCaps(pPreparsedData, &Capabilities);
 			if (ntStatus == HIDP_STATUS_SUCCESS) {
-				USHORT	ValueCapsLength = Capabilities.NumberInputValueCaps;
+				const USHORT	ValueCapsLength = Capabilities.NumberInputValueCaps;
 				if (ValueCapsLength > 0) {
 					std::vector<HIDP_VALUE_CAPS> valueCaps;
 					valueCaps.resize(ValueCapsLength);
 					USHORT valueCapsCount = ValueCapsLength;
 					ntStatus = HidP_GetValueCaps(HidP_Input, valueCaps.data(), &valueCapsCount, pPreparsedData);
 					if (ntStatus == HIDP_STATUS_SUCCESS) {
-						DWORD	dwCount = lpRawInput->data.hid.dwCount;
+						const DWORD	dwCount = lpRawInput->data.hid.dwCount;
 						for (DWORD dwDataCount = 0; dwDataCount < dwCount ; dwDataCount++) {
 							for (int i = 0; i < (int)valueCapsCount; i++) {
 								PCHAR	Report = (PCHAR)(lpRawInput->data.hid.bRawData) + (dwDataCount * (lpRawInput->data.hid.dwSizeHid));
@@ -422,13 +422,13 @@ void		CSynTP::vSynTPMouseData(PCHAR Report)
 	if (lpSynTPData && Report) {
 		LPSYNTPRAWDATA	lpSynTPRawData = reinterpret_cast<LPSYNTPRAWDATA>(Report);
 
-		SHORT	newX = makeAxis(lpSynTPRawData->stFinger1.hiX, lpSynTPRawData->stFinger1.loX);
-		SHORT	newY = makeAxis(lpSynTPRawData->stFinger1.hiY, lpSynTPRawData->stFinger1.loY);
+		const SHORT	newX = makeAxis(lpSynTPRawData->stFinger1.hiX, lpSynTPRawData->stFinger1.loX);
+		const SHORT	newY = makeAxis(lpSynTPRawData->stFinger1.hiY, lpSynTPRawData->stFinger1.loY);
 		if ((lpSynTPData->rcSynTP.top < newY) || (lpSynTPData->rcSynTP.bottom > newY)
 			|| (lpSynTPData->rcSynTP.left > newX) || (lpSynTPData->rcSynTP.right < newX))	return;
 
-		SHORT	deltaX = newX - makeAxis(lpSynTPData->stSynRawData.stFinger1.hiX, lpSynTPData->stSynRawData.stFinger1.loX);
-		SHORT	deltaY = newY - makeAxis(lpSynTPData->stSynRawData.stFinger1.hiY, lpSynTPData->stSynRawData.stFinger1.loY);
+		const SHORT	deltaX = newX - makeAxis(lpSynTPData->stSynRawData.stFinger1.hiX, lpSynTPData->stSynRawData.stFinger1.loX);
+		const SHORT	deltaY = newY - makeAxis(lpSynTPData->stSynRawData.stFinger1.hiY, lpSynTPData->stSynRawData.stFinger1.loY);
 
 		if (lpSynTPRawData->stFinger1.bTouched == 0) {
 			ZeroMemory(&(lpSynTPData->stSynRawData), sizeof(lpSynTPData->stSynRawData));
@@ -516,13 +516,13 @@ void		CSynTP::vSynTPMouseData(PCHAR Report)
 				}
 			}
 			else if (lpSynTPData->iWheelStart == UP) {
-				SHORT	centerX = (SHORT)(lpSynTPData->rcSynTP.right - lpSynTPData->rcSynTP.left) / 2;
+				const SHORT	centerX = (SHORT)(lpSynTPData->rcSynTP.right - lpSynTPData->rcSynTP.left) / 2;
 				if ((centerX >= newX) && (deltaY < 0))		lpSynTPData->iWheelStart = DOWN;
 				else if ((centerX < newX) && (deltaY > 0))	lpSynTPData->iWheelStart = DOWN;
 				else vSynTPSendMouseData(WM_MOUSEWHEEL, (-WHEEL_DELTA));
 			}
 			else if (lpSynTPData->iWheelStart == DOWN) {
-				SHORT	centerX = (SHORT)(lpSynTPData->rcSynTP.right - lpSynTPData->rcSynTP.left) / 2;
+				const SHORT	centerX = (SHORT)(lpSynTPData->rcSynTP.right - lpSynTPData->rcSynTP.left) / 2;
 				if ((centerX <= newX) && (deltaY < 0))		lpSynTPData->iWheelStart = UP;
 				else if ((centerX > newX) && (deltaY > 0))	lpSynTPData->iWheelStart = UP;
 				else vSynTPSendMouseData(WM_MOUSEWHEEL, (+WHEEL_DELTA));
@@ -603,7 +603,7 @@ void		CSynTP::vSynTPSendMouseData(UINT message, SHORT zDelta)
 	UNREFERENCED_PARAMETER(message);
 
 #define SEND_LAP_TIME	150
-	ULONGLONG	_uuTickCount64= GetTickCount64();
+	const ULONGLONG	_uuTickCount64= GetTickCount64();
 	if ((_uuTickCount64 - uuTickCount64) > SEND_LAP_TIME) {
 		uuTickCount64 = _uuTickCount64;
 		CHAR	szSendData[SYNTP_DATA_BUFFER_SIZE]{};
@@ -615,7 +615,7 @@ void		CSynTP::vSynTPSendMouseData(UINT message, SHORT zDelta)
 		}
 		else return;
 
-		size_t	cbSize = strnlen_s(szSendData, SYNTP_DATA_BUFFER_SIZE);
+		const size_t	cbSize = strnlen_s(szSendData, SYNTP_DATA_BUFFER_SIZE);
 		if (Sender)	Sender->bSendPacket((LPCSTR)szSendData, (int)((cbSize + 1) * sizeof(CHAR)));
 	}
 }

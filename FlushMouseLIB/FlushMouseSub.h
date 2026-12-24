@@ -102,10 +102,11 @@ class CEventHook
 		~CEventHook();
 
 		BOOL	bEventSet(HWND hWnd);
-		BOOL	bEventUnset();
 		static BOOL		bIsSecureDesktopActive();
 
 	private:
+		BOOL	bEventUnset();
+
 		static void CALLBACK vHandleEvent(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
 		static void CALLBACK vHandleEventIME(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);
 		static void CALLBACK vHandleEventDesktopSwitch(HWINEVENTHOOK hook, DWORD dwEvent, HWND hWnd, LONG idObject, LONG idChild, DWORD dwEventThread, DWORD dwmsEventTime);

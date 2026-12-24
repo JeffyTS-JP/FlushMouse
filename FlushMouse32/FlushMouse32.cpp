@@ -104,7 +104,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance
 	if (hMutex == NULL) {
 		return (-1);
 	}
-	DWORD	dwLastError = GetLastError();
+	const DWORD	dwLastError = GetLastError();
 	if ((dwLastError == ERROR_ALREADY_EXISTS) || (dwLastError == ERROR_ACCESS_DENIED)) {
 		ReleaseMutex(hMutex);
 		CloseHandle(hMutex);
@@ -420,8 +420,8 @@ static BOOL	bReportEvent(DWORD dwEventID, WORD wCategory)
 	HANDLE	hEvent = RegisterEventSource(NULL, FLUSHMOUSE);
 	if (!hEvent)	return FALSE;
 
-	DWORD	severity = (dwEventID >> 30) & 0x3;
-	WORD	wType = EVENTLOG_SUCCESS;
+	const DWORD	severity = (dwEventID >> 30) & 0x3;
+	WORD		wType = EVENTLOG_SUCCESS;
 	switch (severity) {
 	case STATUS_SEVERITY_INFORMATIONAL:
 		wType = EVENTLOG_INFORMATION_TYPE;

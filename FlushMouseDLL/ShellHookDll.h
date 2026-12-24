@@ -14,7 +14,7 @@
 //
 #pragma once
 #include "pch.h"
-#include "FlushMouseDll.h"
+#include "..\MiscLIB\DLLDefs.h"
 
 //
 // Define

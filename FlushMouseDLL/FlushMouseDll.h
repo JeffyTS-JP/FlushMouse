@@ -13,7 +13,6 @@
 // Include
 //
 #pragma once
-#include "..\MISCLIB\DLLDefs.h"
 
 //
 // Global Data

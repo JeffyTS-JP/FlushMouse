@@ -14,6 +14,7 @@
 //
 #pragma once
 #include "pch.h"
+#include "FlushMouseDll.h"
 #include "ShellHookDll.h"
 #include "..\FlushMouseLIB\CommonDef.h"
 

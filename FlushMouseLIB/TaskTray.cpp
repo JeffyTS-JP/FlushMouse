@@ -138,7 +138,7 @@ BOOL		CTaskTray::bGetTaskTrayWindowRect(HWND hWnd, LPRECT lpRect) const
 	nii.uID = uTaskTrayID;
 	nii.guidItem = GUID_NULL;
 
-	HRESULT hResult = Shell_NotifyIconGetRect(&nii, lpRect);
+	const HRESULT	hResult = Shell_NotifyIconGetRect(&nii, lpRect);
 	if (hResult == S_OK) return TRUE;
 	if (hResult == HRESULT_FROM_WIN32(ERROR_TIMEOUT) || hResult == HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND)) {
 		return FALSE;
@@ -292,7 +292,7 @@ BOOL		CTaskTray::bDisplayBalloon(HWND hWnd, DWORD dwInfoFlags, LPCTSTR szInfoTit
 	nIco.uFlags = NIF_INFO;
 	if (szInfoTitle)	_tcsncpy_s(nIco.szInfoTitle, ARRAYSIZE(nIco.szInfoTitle), szInfoTitle, _TRUNCATE);
 	if (szInfo)			_tcsncpy_s(nIco.szInfo, ARRAYSIZE(nIco.szInfo), szInfo, _TRUNCATE);
-	BOOL bRet = Shell_NotifyIcon(NIM_MODIFY, &nIco);
+	const BOOL	bRet = Shell_NotifyIcon(NIM_MODIFY, &nIco);
 	return bRet ? TRUE : FALSE;
 }
 

@@ -139,8 +139,8 @@ void CalcWindowCentralizeRect(HWND hWnd, Windows::Graphics::RectInt32* Rect32)
 	RECT	rc{};
 	GetMonitorDPIandRect(hWnd, &dpiX, &rc);
 	dpiY = dpiX;
-	float dpiHX = (float)dpiX / (float)USER_DEFAULT_SCREEN_DPI;
-	float dpiHY = (float)dpiY / (float)USER_DEFAULT_SCREEN_DPI;
+	const float dpiHX = (float)dpiX / (float)USER_DEFAULT_SCREEN_DPI;
+	const float dpiHY = (float)dpiY / (float)USER_DEFAULT_SCREEN_DPI;
 	Rect32->Width = (LONG)round(Rect32->Width * dpiHX);
 	Rect32->Height = (LONG)round(Rect32->Height * dpiHY);
 	Rect32->X = rc.left + (rc.right - rc.left - Rect32->Width) / 2;
@@ -329,7 +329,7 @@ static BOOL		bSetHeapInformation()
 	if ((hHeap = GetProcessHeap()) != NULL) {
 		ULONG	HeapInformation = 2;
 		if (!HeapSetInformation(hHeap, HeapCompatibilityInformation, &HeapInformation, sizeof(ULONG))) {
-			_Post_equals_last_error_ DWORD err = GetLastError();
+			_Post_equals_last_error_ const DWORD err = GetLastError();
 			if (err != ERROR_INVALID_PARAMETER) {
 				return FALSE;
 			}

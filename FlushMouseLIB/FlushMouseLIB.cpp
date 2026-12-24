@@ -218,7 +218,7 @@ static BOOL		bSetHeapInformation()
 	if ((hHeap = GetProcessHeap()) != NULL) {
 		ULONG	HeapInformation = 2;
 		if (!HeapSetInformation(hHeap, HeapCompatibilityInformation, &HeapInformation, sizeof(ULONG))) {
-			_Post_equals_last_error_ DWORD err = GetLastError();
+			_Post_equals_last_error_ const DWORD err = GetLastError();
 			if (err != ERROR_INVALID_PARAMETER) {
 				return FALSE;
 			}
@@ -310,7 +310,7 @@ static LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM l
 
 		default:
 			if (TaskTray) {
-				int iRet = TaskTray->iCheckTaskTrayMessage(hWnd, message, wParam, lParam);
+				const int	iRet = TaskTray->iCheckTaskTrayMessage(hWnd, message, wParam, lParam);
 				if ((iRet == (-1)) || (iRet == 1)) {
 					bReportEvent(MSG_RESTART_FLUSHMOUSE_EVENT, TASKSTRAY_CATEGORY);
 					PostMessage(hWnd, WM_DESTROY, (WPARAM)NULL, (LPARAM)NULL);
@@ -380,7 +380,7 @@ static BOOL Cls_OnCreate(HWND hWnd, LPCREATESTRUCT lpCreateStruct)
 		}
 	}
 
-	const LPAPPREGDATA lpAppRegData = (Profile ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = Profile->lpstAppRegData;
 	if (!lpAppRegData)	return FALSE;
 
 	constexpr UINT uiNumDevices = 2;
@@ -568,7 +568,8 @@ static void	Cls_OnDisplayChange(HWND hWnd, UINT bitsPerPixel, UINT cxScreen, UIN
 	UNREFERENCED_PARAMETER(bitsPerPixel);
 	UNREFERENCED_PARAMETER(cxScreen);
 	UNREFERENCED_PARAMETER(cyScreen);
-	const LPAPPREGDATA lpAppRegData = (Profile ? Profile->lpstAppRegData : NULL);
+
+	const LPAPPREGDATA lpAppRegData = Profile ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return;
 	if (bCheckExistingJPIME() && ((lpAppRegData->bEnableEPHelper || lpAppRegData->bIMEModeForced))) {
 		if (lpAppRegData->bEnableEPHelper) {
@@ -610,8 +611,7 @@ void Cls_OnLButtonDownEx(HWND hWnd, int x, int y, HWND hForeground)
 	UNREFERENCED_PARAMETER(y);
 	UNREFERENCED_PARAMETER(hForeground);
 
-	if (!Profile || !Cursor)	return;
-	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = (Profile && Cursor && Cime) ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return;
 
 	TCHAR	szBuffer[_MAX_PATH]{};
@@ -626,7 +626,7 @@ void Cls_OnLButtonDownEx(HWND hWnd, int x, int y, HWND hForeground)
 		if (lpAppRegData->bEnableEPHelper) {
 			HWND	hWndHidemaru = hGetCachedWindowByClassName(_T("Hidemaru32Class"));
 			if ((!hWndHidemaru) || (hForeground != hWndHidemaru)) {
-				DWORD	dwIMEMode = Cime->dwIMEMode(hForeground, FALSE);
+				const DWORD	dwIMEMode = Cime->dwIMEMode(hForeground, FALSE);
 				if (dwIMEMode == IMEENG) {
 					bForExplorerPatcherSWS(hForeground, TRUE, TRUE, NULL, NULL);
 				}
@@ -653,8 +653,7 @@ void Cls_OnLButtonUpEx(HWND hWnd, int x, int y, HWND hForeground)
 	UNREFERENCED_PARAMETER(y);
 	UNREFERENCED_PARAMETER(hForeground);
 
-	if (!Profile || !Cursor || !EventHook)	return;
-	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = (Profile && Cursor && EventHook) ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return;
 
 	if (lpAppRegData->bSupportVirtualDesktop) {
@@ -695,8 +694,7 @@ static void		Cls_OnInputLangChangeEx(HWND hWnd, UINT CodePage, HKL hkl)
 	UNREFERENCED_PARAMETER(hWnd);
 	UNREFERENCED_PARAMETER(CodePage);
 
-	if (!Profile || !Cursor)	return;
-	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = (Profile && Cursor) ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return;
 
 	HWND	hForeground = NULL;
@@ -723,13 +721,12 @@ static void		Cls_OnEventForegroundEx(HWND hWnd, DWORD dwEvent, HWND hForeWnd)
 	UNREFERENCED_PARAMETER(hWnd);
 	UNREFERENCED_PARAMETER(dwEvent);
 
-	if (!Profile || !Cursor || !EventHook)	return;
+	const LPAPPREGDATA lpAppRegData = (Profile && Cursor && EventHook) ? Profile->lpstAppRegData : NULL;
+	if (!lpAppRegData)	return;
+
 	if (Cursor->bIsDisplayWindow(hForeWnd))	{
 		return;
 	}
-	const LPAPPREGDATA lpAppRegData = (Profile ? Profile->lpstAppRegData : NULL);
-	if (!lpAppRegData)	return;
-
 	if (lpAppRegData->bSupportVirtualDesktop) {
 		TCHAR	szBuffer[_MAX_PATH]{};
 		if (GetClassName(hForeWnd, szBuffer, _MAX_PATH) != 0) {
@@ -740,7 +737,7 @@ static void		Cls_OnEventForegroundEx(HWND hWnd, DWORD dwEvent, HWND hForeWnd)
 	}
 	CURSORINFO	CursorInfo { CursorInfo.cbSize = sizeof(CursorInfo) };
 	if (!GetCursorInfo(&CursorInfo)) {
-		_Post_equals_last_error_ DWORD err = GetLastError();
+		_Post_equals_last_error_ const DWORD err = GetLastError();
 		if (err == ERROR_ACCESS_DENIED) {
 			return;
 		}
@@ -795,10 +792,9 @@ void	Cls_OnSysKeyDownUpEx(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flag
 	UNREFERENCED_PARAMETER(hWnd);
 	UNREFERENCED_PARAMETER(flags);
 
-	if (!Profile || !Cursor)	return;
 	if (((cRepeat & 0xfffe) != 0) || ((flags & 0x4000) != 0))	return;
 
-	const LPAPPREGDATA lpAppRegData = (Profile ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData = (Profile && Cursor) ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return;
 
 	HKL		hNewHKL = NULL, hPreviousHKL = NULL;
@@ -1276,8 +1272,7 @@ BOOL		bStartThreadHookTimer(HWND hWnd)
 {
 #define MessageBoxTYPE (MB_ICONSTOP | MB_OK | MB_TOPMOST)
 
-	if (!Profile)	return FALSE;
-	const LPAPPREGDATA lpAppRegData = (Profile->lpstAppRegData ? Profile->lpstAppRegData : NULL);
+	const LPAPPREGDATA lpAppRegData =Profile ? Profile->lpstAppRegData : NULL;
 	if (!lpAppRegData)	return FALSE;
 
 	if (bFlushMouseCSInitialized) EnterCriticalSection(&FlushMouseProcGlobalsCS);
@@ -1292,12 +1287,12 @@ BOOL		bStartThreadHookTimer(HWND hWnd)
 	if (FlushMouseHook == NULL) {
 		FlushMouseHook = new CFlushMouseHook;
 		if (!FlushMouseHook || !FlushMouseHook->bHookSet(hWnd, FLUSHMOUSE_DLL, FLUSHMOUSE32_EXE)) {
-			DWORD	dwErr = GetLastError();
-			if ((dwErr == ERROR_MOD_NOT_FOUND) || (dwErr == ERROR_SHARING_VIOLATION) || (dwErr == ERROR_ENVVAR_NOT_FOUND)) {
+			_Post_equals_last_error_ const DWORD err = GetLastError();
+			if ((err == ERROR_MOD_NOT_FOUND) || (err == ERROR_SHARING_VIOLATION) || (err == ERROR_ENVVAR_NOT_FOUND)) {
 				Sleep(3000);
 				if (!FlushMouseHook || !FlushMouseHook->bHookSet(hWnd, FLUSHMOUSE_DLL, FLUSHMOUSE32_EXE)) {
 					if (FlushMouseHook) {
-						CFlushMouseHook* pHook = FlushMouseHook;
+						const CFlushMouseHook* pHook = FlushMouseHook;
 						FlushMouseHook = NULL;
 						delete pHook;
 					}
@@ -1371,7 +1366,7 @@ VOID	vStopThreadHookTimer(HWND hWnd)
 		}
 	}
 	if (FlushMouseHook != NULL) {
-		CFlushMouseHook* pHook = FlushMouseHook;
+		const CFlushMouseHook*	pHook = FlushMouseHook;
 		FlushMouseHook = NULL;
 		delete pHook;
 	}
@@ -1477,10 +1472,10 @@ static BOOL bNotInTaskBarCached(HWND _hWnd)
 {
 	if (_hWnd == NULL)	return TRUE;
 	
-	LONG style = GetWindowLong(_hWnd, GWL_STYLE);
+	const LONG	style = GetWindowLong(_hWnd, GWL_STYLE);
 	if (style == 0 || !(style & WS_VISIBLE))	return TRUE;
 	
-	LONG ExStyle = GetWindowLong(_hWnd, GWL_EXSTYLE);
+	const LONG	ExStyle = GetWindowLong(_hWnd, GWL_EXSTYLE);
 	if (ExStyle == 0)	return TRUE;
 	if ((ExStyle & WS_EX_TOOLWINDOW) || (ExStyle & WS_EX_NOREDIRECTIONBITMAP))	return TRUE;
 	
